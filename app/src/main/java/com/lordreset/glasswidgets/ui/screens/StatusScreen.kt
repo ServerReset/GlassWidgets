@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -320,6 +321,11 @@ private fun GlassesCard(status: GlassesStatus?, vm: GlassWidgetsViewModel, onOpe
             }
             if (transcript.isNotBlank()) {
                 Text(transcript, style = MaterialTheme.typography.bodyMedium)
+            }
+            OutlinedButton(onClick = { vm.askGemini(context, transcript.takeIf { it.isNotBlank() }) }) {
+                Icon(Icons.Filled.AutoAwesome, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Ask Gemini")
             }
             if (!speech.isAvailable()) {
                 Text(

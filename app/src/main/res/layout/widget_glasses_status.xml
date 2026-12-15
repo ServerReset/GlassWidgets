@@ -66,8 +66,10 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="0dp"
         android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:minHeight="52dp"
         android:orientation="horizontal">
 
         <FrameLayout
@@ -179,12 +181,32 @@
             android:id="@+id/widget_speak"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
+            android:gravity="center"
             android:background="@drawable/widget_chip"
             android:paddingStart="10dp"
             android:paddingTop="5dp"
             android:paddingEnd="10dp"
             android:paddingBottom="5dp"
             android:text="Speak"
+            android:textColor="#E6FFFFFF"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/widget_gemini"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/widget_chip"
+            android:paddingStart="10dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="5dp"
+            android:text="Gemini"
             android:textColor="#E6FFFFFF"
             android:textSize="10sp" />
     </LinearLayout>

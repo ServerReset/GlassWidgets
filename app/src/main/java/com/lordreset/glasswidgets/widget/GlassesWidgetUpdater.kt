@@ -50,6 +50,7 @@ object GlassesWidgetUpdater {
         views.setOnClickPendingIntent(R.id.widget_root, openAppPending(context))
         views.setOnClickPendingIntent(R.id.widget_refresh, refreshPending(context))
         views.setOnClickPendingIntent(R.id.widget_speak, speakPending(context))
+        views.setOnClickPendingIntent(R.id.widget_gemini, geminiPending(context))
 
         val repository = MediaRepository(context)
         // Prefer the glasses' own imports in the strip; fall back to the newest media overall.
@@ -102,6 +103,14 @@ object GlassesWidgetUpdater {
             context,
             2,
             Intent(context, SpeakReceiver::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    private fun geminiPending(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            3,
+            Intent(context, GeminiReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 

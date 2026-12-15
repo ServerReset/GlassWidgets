@@ -56,6 +56,10 @@
             android:name=".widget.SpeakReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".widget.GeminiReceiver"
+            android:exported="false" />
+
         <service
             android:name=".notifications.GlassesNotificationListener"
             android:exported="true"

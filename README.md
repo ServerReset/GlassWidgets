@@ -16,6 +16,12 @@ Everything comes from real sources on the phone:
   with a dedicated **From the glasses** section for everything in `DCIM/Glasses` (where
   Google's glasses companion imports them - verified on a Pixel 9).
 - **Audio devices**: the glasses' own audio endpoints as reported by the SDK.
+- **Camera and speech**: Capture takes a photo with the glasses camera through a
+  projected CameraX provider; Listen transcribes speech from the glasses mic and can
+  hand the transcript to Gemini.
+- **Intelligence**: Ask Gemini hands the request to the Gemini app
+  (`com.google.android.apps.bard`) - the eyewear itself has no assistant API.
+- **Video**: imported videos play in-app.
 - **Core settings**: eyewear settings are owned by Google's companion app, so the app
   links straight into it instead of pretending to toggle hardware.
 
@@ -54,6 +60,7 @@ export GLASSWIDGETS_KEY_PASSWORD=...
 
 - `androidx.xr.runtime:runtime:1.1.0-alpha03`
 - `androidx.xr.projected:projected:1.0.0-alpha15`
+- `androidx.camera:camera-core / camera-camera2 / camera-lifecycle:1.7.0`
 
 ## Architecture
 
@@ -79,6 +86,8 @@ app/src/main/java/com/lordreset/glasswidgets/
 
 - `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` (13+) or `READ_EXTERNAL_STORAGE` (≤ 12): the
   imports strip and the From-the-glasses gallery.
+- `CAMERA`: glasses camera capture through the projected context.
+- `RECORD_AUDIO`: speech recognition from the glasses microphone.
 
 ## Known limits
 

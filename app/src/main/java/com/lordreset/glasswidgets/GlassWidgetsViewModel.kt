@@ -16,6 +16,7 @@ import com.lordreset.glasswidgets.data.GlassesStatus
 import com.lordreset.glasswidgets.data.ProjectedGlassesRepository
 import com.lordreset.glasswidgets.data.SettingsStore
 import com.lordreset.glasswidgets.camera.GlassesCamera
+import com.lordreset.glasswidgets.gemini.GeminiLauncher
 import com.lordreset.glasswidgets.widget.GlassesStatusWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -86,6 +87,13 @@ class GlassWidgetsViewModel(application: Application) : AndroidViewModel(applica
                     message = "Photo captured from the glasses"
                 }
                 .onFailure { message = it.message ?: "Capture failed" }
+        }
+    }
+
+    /** Hands a prompt (or just the Gemini app) off to the Gemini app for intelligence. */
+    fun askGemini(context: android.content.Context, prompt: String?) {
+        if (!GeminiLauncher.ask(context, prompt)) {
+            message = "Gemini isn't available on this phone"
         }
     }
 
