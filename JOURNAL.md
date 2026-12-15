@@ -51,3 +51,19 @@ Lessons earned while building GlassWidgets (see the build-android-material3 skil
 - **A personal phone isn't a test rig**: keyevents land in whatever app the owner has open.
   When the foreground changes unexpectedly, stop - use the app's own UI dump or a headless
   emulator instead of fighting the user for their screen.
+
+### Verification run on the headless emulator
+
+- Media tab end-to-end: pushed 2 JPEGs + an ffmpeg MP4 into `/sdcard/DCIM/Glasses`, then
+  the UI showed **From the glasses: 3** and **Recent imports: 3**; tapping the video tile
+  opened the system player ("0:00 / 0:03"), tapping an image opened the in-app viewer
+  (`glass_1.jpg` + Share).
+- Home-screen widget end-to-end: pin flow -> launcher "Add to home screen" -> widget bound
+  in `dumpsys appwidget` and rendered with `–`, `Not connected`, the **▶** badge,
+  `3 from glasses`, `↻ Refresh`. Tapping refresh changed `Updated 7:50 AM` to `7:51 AM`.
+- Adaptive nav by bounds: 411dp -> bottom bar (`[267,2074][393,2200]`), 720dp -> end rail
+  (`[966,1088][1038,1160]`), 960dp -> end rail (`[994,1133][1048,1187]`).
+- Seeding MediaStore in tests: the `MEDIA_SCANNER_SCAN_FILE` broadcast is ignored on modern
+  Android, but `content call --uri content://media --method scan_file --arg <abs path>`
+  indexes pushed files. `content query --projection` takes real column names
+  (`_display_name`, not `display_name`).
