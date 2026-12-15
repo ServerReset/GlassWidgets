@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -47,7 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -65,12 +69,12 @@ import com.lordreset.glasswidgets.ui.screens.ShortcutsDialog
 import com.lordreset.glasswidgets.ui.screens.StatusScreen
 import kotlinx.coroutines.launch
 
-private data class Destination(val label: String, val icon: Int)
+private data class Destination(val label: String, val icon: ImageVector)
 
 private val destinations = listOf(
-    Destination("Status", R.drawable.ic_glasses),
-    Destination("Media", R.drawable.ic_photo),
-    Destination("Settings", R.drawable.ic_settings),
+    Destination("Status", Icons.Filled.Visibility),
+    Destination("Media", Icons.Filled.PhotoLibrary),
+    Destination("Settings", Icons.Filled.Settings),
 )
 
 @Composable
@@ -259,7 +263,7 @@ private fun FloatingNavRail(selected: Int, onSelect: (Int) -> Unit, modifier: Mo
 @Composable
 private fun NavButton(
     label: String,
-    icon: Int,
+    icon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
     unselectedTint: Color,
@@ -287,7 +291,7 @@ private fun NavButton(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painterResource(icon),
+                    icon,
                     contentDescription = null,
                     tint = if (selected) colors.onSecondaryContainer else unselectedTint,
                 )

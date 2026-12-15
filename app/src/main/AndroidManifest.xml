@@ -27,6 +27,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.screens.VideoPlayerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/Theme.GlassWidgets.Spatial" />
+
         <receiver
             android:name=".widget.GlassesStatusWidget"
             android:exported="true">
@@ -41,5 +47,19 @@
         <receiver
             android:name=".widget.WidgetRefreshReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".widget.SpeakReceiver"
+            android:exported="false" />
+
+        <service
+            android:name=".notifications.GlassesNotificationListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

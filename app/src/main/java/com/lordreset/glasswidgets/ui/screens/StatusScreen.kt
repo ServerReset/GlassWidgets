@@ -21,6 +21,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,6 +38,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lordreset.glasswidgets.GlassWidgetsViewModel
 import com.lordreset.glasswidgets.R
+import com.lordreset.glasswidgets.audio.GlassesSpeaker
 import com.lordreset.glasswidgets.data.GlassesAvailability
 import com.lordreset.glasswidgets.data.GlassesStatus
 import com.lordreset.glasswidgets.data.MediaItem
@@ -61,6 +68,7 @@ import com.lordreset.glasswidgets.data.batteryLabel
 import com.lordreset.glasswidgets.data.hasMediaPermission
 import com.lordreset.glasswidgets.data.paddedSlots
 import com.lordreset.glasswidgets.data.statusLine
+import com.lordreset.glasswidgets.data.statusSpeech
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
 import com.lordreset.glasswidgets.ui.components.LayoutMode
 import com.lordreset.glasswidgets.ui.components.PageHeader
@@ -120,6 +128,12 @@ fun StatusScreen(
 
 @Composable
 private fun BatteryCard(status: GlassesStatus?, refreshing: Boolean, onRefresh: () -> Unit) {
+    val context = LocalContext.current
+    val speaker = remember { GlassesSpeaker(context) }
+    DisposableEffect(speaker) {
+        speaker.start()
+        onDispose { speaker.shutdown() }
+    }
     ElevatedCard(
         shape = TileShape,
         colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -168,6 +182,7 @@ private fun BatteryCard(status: GlassesStatus?, refreshing: Boolean, onRefresh: 
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
+                TextButton(onClick = { speaker.speak(statusSpeech(status ?: GlassesStatus())) }) { Text("Speak") }
                 TextButton(onClick = onRefresh) { Text("Refresh") }
             }
         }
@@ -248,7 +263,7 @@ private fun GlassesCard(status: GlassesStatus?, onOpenGlassesApp: () -> Unit) {
                 )
             }
             OutlinedButton(onClick = onOpenGlassesApp) {
-                Icon(painterResource(R.drawable.ic_settings), contentDescription = null)
+                Icon(Icons.Filled.Settings, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Open glasses app")
             }
@@ -270,7 +285,7 @@ private fun WidgetCard(onAddWidget: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(onClick = onAddWidget) {
-                Icon(painterResource(R.drawable.ic_widgets), contentDescription = null)
+                Icon(Icons.Filled.Widgets, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Add status widget")
             }
@@ -299,7 +314,7 @@ fun MediaTile(item: MediaItem?, modifier: Modifier = Modifier, onClick: () -> Un
             )
         } else {
             Icon(
-                painterResource(if (item?.isVideo == true) R.drawable.ic_play else R.drawable.ic_photo),
+                if (item?.isVideo == true) Icons.Filled.PlayArrow else Icons.Filled.PhotoLibrary,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -315,7 +330,7 @@ fun MediaTile(item: MediaItem?, modifier: Modifier = Modifier, onClick: () -> Un
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painterResource(R.drawable.ic_play),
+                    Icons.Filled.PlayArrow,
                     contentDescription = "Video",
                     tint = MaterialTheme.colorScheme.inverseOnSurface,
                     modifier = Modifier.size(12.dp),

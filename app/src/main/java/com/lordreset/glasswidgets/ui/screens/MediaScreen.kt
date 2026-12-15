@@ -1,8 +1,10 @@
 package com.lordreset.glasswidgets.ui.screens
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,19 +13,27 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,21 +41,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.lordreset.glasswidgets.GlassWidgetsViewModel
 import com.lordreset.glasswidgets.R
 import com.lordreset.glasswidgets.data.MediaItem
+import com.lordreset.glasswidgets.data.formatAddedDate
+import com.lordreset.glasswidgets.data.formatBytes
+import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.hasMediaPermission
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
 import com.lordreset.glasswidgets.ui.components.LayoutMode
 import com.lordreset.glasswidgets.ui.components.PageHeader
+import com.lordreset.glasswidgets.ui.theme.SmallTileShape
 import com.lordreset.glasswidgets.ui.theme.TileShape
 
 @Composable
@@ -58,21 +73,8 @@ fun MediaScreen(
     val context = LocalContext.current
     val glasses = status?.glassesMedia.orEmpty()
     val recent = status?.recentMedia.orEmpty()
-    var viewer by remember { mutableStateOf<MediaItem?>(null) }
-
-    val open: (MediaItem) -> Unit = { item ->
-        if (item.isVideo) {
-            runCatching {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW)
-                        .setDataAndType(Uri.parse(item.uri), "video/*")
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
-                )
-            }
-        } else {
-            viewer = item
-        }
-    }
+    var selected by remember { mutableStateOf<MediaItem?>(null) }
+    var viewing by remember { mutableStateOf<MediaItem?>(null) }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -113,20 +115,30 @@ fun MediaScreen(
                     title = "From the glasses",
                     items = glasses,
                     emptyText = "Nothing yet. Photos and videos the glasses send land in DCIM/Glasses.",
-                    onOpen = open,
+                    onOpen = { selected = it },
                 )
                 MediaSection(
                     title = "Recent imports",
                     items = recent,
                     emptyText = "No photos or videos in your gallery yet.",
-                    onOpen = open,
+                    onOpen = { selected = it },
                 )
             }
         }
     }
 
-    viewer?.let { item ->
-        MediaViewer(item = item, onDismiss = { viewer = null })
+    selected?.let { item ->
+        MediaDetailSheet(
+            item = item,
+            onDismiss = { selected = null },
+            onOpen = {
+                selected = null
+                if (item.isVideo) context.startActivity(VideoPlayerActivity.intent(context, item)) else viewing = item
+            },
+        )
+    }
+    viewing?.let { item ->
+        MediaViewer(item = item, onDismiss = { viewing = null })
     }
 }
 
@@ -166,6 +178,102 @@ private fun MediaSection(title: String, items: List<MediaItem>, emptyText: Strin
 }
 
 @Composable
+private fun MediaDetailSheet(item: MediaItem, onDismiss: () -> Unit, onOpen: () -> Unit) {
+    val context = LocalContext.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MediaThumbSheet(item = item)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        item.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        if (item.isVideo) "Video" else "Photo",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            DetailRow("Folder", item.relativePath.ifBlank { "–" })
+            DetailRow("Size", formatBytes(item.sizeBytes))
+            if (item.isVideo) DetailRow("Duration", formatDuration(item.durationMs))
+            DetailRow("Added", formatAddedDate(item.dateAddedEpochSec))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onOpen, modifier = Modifier.weight(1f)) {
+                    Icon(
+                        if (item.isVideo) Icons.Filled.PlayArrow else Icons.Filled.PhotoLibrary,
+                        contentDescription = null,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (item.isVideo) "Play video" else "View photo")
+                }
+                OutlinedButton(onClick = { shareMedia(context, item) }) {
+                    Icon(Icons.Filled.Share, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Share")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MediaThumbSheet(item: MediaItem) {
+    val bitmap = rememberMediaThumbnail(item)
+    Box(
+        Modifier.size(72.dp).clip(SmallTileShape).background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Icon(
+                if (item.isVideo) Icons.Filled.PlayArrow else Icons.Filled.PhotoLibrary,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(76.dp),
+        )
+        Text(value, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+private fun shareMedia(context: Context, item: MediaItem) {
+    val send = Intent(Intent.ACTION_SEND)
+        .setType(if (item.isVideo) "video/*" else "image/*")
+        .putExtra(Intent.EXTRA_STREAM, Uri.parse(item.uri))
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    context.startActivity(Intent.createChooser(send, if (item.isVideo) "Share video" else "Share photo"))
+}
+
+@Composable
 private fun MediaViewer(item: MediaItem, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val bitmap = rememberMediaThumbnail(item)
@@ -189,7 +297,7 @@ private fun MediaViewer(item: MediaItem, onDismiss: () -> Unit) {
                 ) {
                     IconButton(onClick = onDismiss) {
                         Icon(
-                            painterResource(R.drawable.ic_close),
+                            Icons.Filled.Close,
                             contentDescription = "Close",
                             tint = Color.White,
                         )
@@ -200,21 +308,17 @@ private fun MediaViewer(item: MediaItem, onDismiss: () -> Unit) {
                         style = MaterialTheme.typography.labelMedium,
                         color = Color.White.copy(alpha = 0.7f),
                         modifier = Modifier.weight(1f, fill = false),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                TextButton(
-                    onClick = {
-                        val send = Intent(Intent.ACTION_SEND)
-                            .setType("image/*")
-                            .putExtra(Intent.EXTRA_STREAM, Uri.parse(item.uri))
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        context.startActivity(Intent.createChooser(send, "Share photo"))
-                    },
+                OutlinedButton(
+                    onClick = { shareMedia(context, item) },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
                 ) {
-                    Icon(painterResource(R.drawable.ic_share), contentDescription = null, tint = Color.White)
+                    Icon(Icons.Filled.Share, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Share", color = Color.White)
+                    Text("Share")
                 }
             }
         }

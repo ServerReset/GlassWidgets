@@ -1,5 +1,6 @@
 package com.lordreset.glasswidgets.ui.screens
 
+import android.content.Intent
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -27,9 +31,13 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.lordreset.glasswidgets.BuildConfig
@@ -38,6 +46,7 @@ import com.lordreset.glasswidgets.R
 import com.lordreset.glasswidgets.data.AppSettings
 import com.lordreset.glasswidgets.data.FontChoice
 import com.lordreset.glasswidgets.data.ThemeMode
+import com.lordreset.glasswidgets.notifications.NotificationSpeechSettings
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
 import com.lordreset.glasswidgets.ui.components.LayoutMode
 import com.lordreset.glasswidgets.ui.components.PageHeader
@@ -50,6 +59,8 @@ fun SettingsScreen(
     adaptive: AdaptiveState,
     onShowShortcuts: () -> Unit,
 ) {
+    val context = LocalContext.current
+    var speakNotifications by remember { mutableStateOf(NotificationSpeechSettings.isEnabled(context)) }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
@@ -69,6 +80,26 @@ fun SettingsScreen(
                 title = "Settings",
                 subtitle = "Looks, type and shortcuts.",
             )
+
+            SettingsCard("Glasses audio") {
+                SwitchRow(
+                    title = "Speak notifications",
+                    subtitle = "Reads new notifications aloud through the glasses",
+                    checked = speakNotifications,
+                    onCheckedChange = { checked ->
+                        NotificationSpeechSettings.setEnabled(context, checked)
+                        speakNotifications = checked
+                        if (checked && !NotificationSpeechSettings.hasListenerAccess(context)) {
+                            context.startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
+                        }
+                    },
+                )
+                if (speakNotifications && !NotificationSpeechSettings.hasListenerAccess(context)) {
+                    OutlinedButton(
+                        onClick = { context.startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")) },
+                    ) { Text("Grant notification access") }
+                }
+            }
 
             SettingsCard("Appearance") {
                 Text("Theme", style = MaterialTheme.typography.titleSmall)
@@ -120,8 +151,8 @@ fun SettingsScreen(
                 ListItem(
                     headlineContent = { Text("Keyboard shortcuts") },
                     supportingContent = { Text("Tab switching and refresh") },
-                    leadingContent = { Icon(painterResource(R.drawable.ic_keyboard), contentDescription = null) },
-                    trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
+                    leadingContent = { Icon(Icons.Filled.Keyboard, contentDescription = null) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedButton(onClick = onShowShortcuts) { Text("Show shortcuts") }

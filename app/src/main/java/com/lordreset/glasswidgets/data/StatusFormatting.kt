@@ -19,6 +19,24 @@ fun statusLine(availability: GlassesAvailability, name: String?): String {
     return if (availability == GlassesAvailability.DISCONNECTED || name == null) label else "$label · $name"
 }
 
+/** One spoken sentence for the glasses speakers. */
+fun statusSpeech(status: GlassesStatus): String = buildString {
+    append(
+        when (status.availability) {
+            GlassesAvailability.DISCONNECTED -> "Glasses are not connected."
+            GlassesAvailability.CONNECTED -> "Glasses are connected."
+            GlassesAvailability.IN_USE -> "Glasses are in use."
+        },
+    )
+    status.batteryLevel?.let { level ->
+        append(" Battery at ${level.coerceIn(0, 100)} percent")
+        if (status.charging == true) append(", charging")
+        append(".")
+    }
+    if (status.glassesMedia.isNotEmpty()) append(" ${status.glassesMedia.size} imports from the glasses.")
+    status.audioDeviceNames.firstOrNull()?.let { append(" Audio on $it.") }
+}.trim()
+
 /** Pads a list so the widget layout always has the same number of slots. */
 fun <T> paddedSlots(items: List<T>, slots: Int): List<T?> =
     List(slots) { index -> items.getOrNull(index) }
