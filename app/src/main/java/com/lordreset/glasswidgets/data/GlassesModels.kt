@@ -1,11 +1,21 @@
 package com.lordreset.glasswidgets.data
 
-import android.net.Uri
 import androidx.compose.runtime.Immutable
 
-/** A recently imported photo, as found in the phone's media store. */
+/**
+ * One imported photo or video from the phone's media store.
+ * The URI is kept as a string so the model stays constructible in JVM tests.
+ */
 @Immutable
-data class PhotoItem(val uri: Uri, val dateAddedEpochSec: Long)
+data class MediaItem(
+    val uri: String,
+    val isVideo: Boolean,
+    val dateAddedEpochSec: Long,
+    val relativePath: String,
+    val displayName: String,
+    val sizeBytes: Long = 0,
+    val durationMs: Long = 0,
+)
 
 /** Distilled from the projected device's lifecycle: disconnected, connected but idle, or worn/in use. */
 enum class GlassesAvailability { DISCONNECTED, CONNECTED, IN_USE }
@@ -22,6 +32,9 @@ data class GlassesStatus(
     val charging: Boolean? = null,
     val availability: GlassesAvailability = GlassesAvailability.DISCONNECTED,
     val audioDeviceNames: List<String> = emptyList(),
-    val photos: List<PhotoItem> = emptyList(),
+    /** Newest photos and videos anywhere on the phone. */
+    val recentMedia: List<MediaItem> = emptyList(),
+    /** The subset that the glasses companion imported into DCIM/Glasses. */
+    val glassesMedia: List<MediaItem> = emptyList(),
     val updatedAtEpochMs: Long = 0L,
 )

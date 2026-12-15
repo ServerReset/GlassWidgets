@@ -70,34 +70,91 @@
         android:layout_marginTop="10dp"
         android:orientation="horizontal">
 
-        <ImageView
-            android:id="@+id/widget_photo_1"
+        <FrameLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="6dp"
-            android:layout_weight="1"
-            android:background="@drawable/widget_photo_placeholder"
-            android:contentDescription="@null"
-            android:scaleType="centerCrop" />
+            android:layout_weight="1">
 
-        <ImageView
-            android:id="@+id/widget_photo_2"
+            <ImageView
+                android:id="@+id/widget_photo_1"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_photo_placeholder"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop" />
+
+            <TextView
+                android:id="@+id/widget_photo_1_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="4dp"
+                android:background="@drawable/widget_chip"
+                android:paddingStart="5dp"
+                android:paddingEnd="5dp"
+                android:text="▶"
+                android:textColor="#FFFFFFFF"
+                android:textSize="9sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <FrameLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="6dp"
-            android:layout_weight="1"
-            android:background="@drawable/widget_photo_placeholder"
-            android:contentDescription="@null"
-            android:scaleType="centerCrop" />
+            android:layout_weight="1">
 
-        <ImageView
-            android:id="@+id/widget_photo_3"
+            <ImageView
+                android:id="@+id/widget_photo_2"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_photo_placeholder"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop" />
+
+            <TextView
+                android:id="@+id/widget_photo_2_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="4dp"
+                android:background="@drawable/widget_chip"
+                android:paddingStart="5dp"
+                android:paddingEnd="5dp"
+                android:text="▶"
+                android:textColor="#FFFFFFFF"
+                android:textSize="9sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <FrameLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/widget_photo_placeholder"
-            android:contentDescription="@null"
-            android:scaleType="centerCrop" />
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/widget_photo_3"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_photo_placeholder"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop" />
+
+            <TextView
+                android:id="@+id/widget_photo_3_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="4dp"
+                android:background="@drawable/widget_chip"
+                android:paddingStart="5dp"
+                android:paddingEnd="5dp"
+                android:text="▶"
+                android:textColor="#FFFFFFFF"
+                android:textSize="9sp"
+                android:visibility="gone" />
+        </FrameLayout>
     </LinearLayout>
 
     <LinearLayout

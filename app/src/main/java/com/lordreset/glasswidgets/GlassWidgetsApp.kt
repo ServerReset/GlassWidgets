@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lordreset.glasswidgets.ui.components.LayoutMode
 import com.lordreset.glasswidgets.ui.components.rememberAdaptiveState
+import com.lordreset.glasswidgets.ui.screens.MediaScreen
 import com.lordreset.glasswidgets.ui.screens.SettingsScreen
 import com.lordreset.glasswidgets.ui.screens.ShortcutsDialog
 import com.lordreset.glasswidgets.ui.screens.StatusScreen
@@ -68,6 +69,7 @@ private data class Destination(val label: String, val icon: Int)
 
 private val destinations = listOf(
     Destination("Status", R.drawable.ic_glasses),
+    Destination("Media", R.drawable.ic_photo),
     Destination("Settings", R.drawable.ic_settings),
 )
 
@@ -85,6 +87,7 @@ fun GlassWidgetsApp(vm: GlassWidgetsViewModel) {
         buildList {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 add(Manifest.permission.READ_MEDIA_IMAGES)
+                add(Manifest.permission.READ_MEDIA_VIDEO)
             } else {
                 add(Manifest.permission.READ_EXTERNAL_STORAGE)
             }
@@ -133,6 +136,7 @@ fun GlassWidgetsApp(vm: GlassWidgetsViewModel) {
                 }
                 event.keyCode == KeyEvent.KEYCODE_1 -> { tab = 0; true }
                 event.keyCode == KeyEvent.KEYCODE_2 -> { tab = 1; true }
+                event.keyCode == KeyEvent.KEYCODE_3 -> { tab = 2; true }
                 event.keyCode == KeyEvent.KEYCODE_SLASH && event.isShiftPressed -> {
                     showShortcuts = true; true
                 }
@@ -148,6 +152,12 @@ fun GlassWidgetsApp(vm: GlassWidgetsViewModel) {
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
                 0 -> StatusScreen(
+                    vm = vm,
+                    adaptive = adaptive,
+                    onRequestPermissions = requestPermissions,
+                    onOpenMedia = { tab = 1 },
+                )
+                1 -> MediaScreen(
                     vm = vm,
                     adaptive = adaptive,
                     onRequestPermissions = requestPermissions,

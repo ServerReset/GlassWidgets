@@ -33,11 +33,16 @@ class ProjectedGlassesRepository(private val context: Context) {
 
     fun isSupported(): Boolean = runCatching { XrDevice.isProjectedServiceAvailable(context) }.getOrDefault(false)
 
-    suspend fun load(photoLimit: Int = PHOTO_SLOTS): GlassesStatus {
-        val photos = withContext(Dispatchers.IO) { PhotosRepository(context).recentPhotos(photoLimit) }
+    suspend fun load(mediaLimit: Int = MEDIA_LIMIT): GlassesStatus {
+        val media = withContext(Dispatchers.IO) {
+            val repository = MediaRepository(context)
+            repository.recentMedia(mediaLimit) to repository.glassesMedia(mediaLimit)
+        }
+        val recent = media.first
+        val fromGlasses = media.second
         val now = System.currentTimeMillis()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || !isSupported()) {
-            return GlassesStatus(photos = photos, updatedAtEpochMs = now)
+            return GlassesStatus(recentMedia = recent, glassesMedia = fromGlasses, updatedAtEpochMs = now)
         }
 
         return withContext(Dispatchers.Main.immediate) {
@@ -50,7 +55,7 @@ class ProjectedGlassesRepository(private val context: Context) {
                 deviceName != null
             }
             if (!connected) {
-                return@withContext GlassesStatus(deviceName = deviceName, photos = photos, updatedAtEpochMs = now)
+                return@withContext GlassesStatus(deviceName = deviceName, recentMedia = recent, glassesMedia = fromGlasses, updatedAtEpochMs = now)
             }
 
             var availability = GlassesAvailability.CONNECTED
@@ -88,7 +93,8 @@ class ProjectedGlassesRepository(private val context: Context) {
                 charging = battery?.isCharging,
                 availability = availability,
                 audioDeviceNames = audioNames,
-                photos = photos,
+                recentMedia = recent,
+                glassesMedia = fromGlasses,
                 updatedAtEpochMs = now,
             )
         }
@@ -110,7 +116,7 @@ class ProjectedGlassesRepository(private val context: Context) {
         }
 
     companion object {
-        const val PHOTO_SLOTS = 3
+        const val MEDIA_LIMIT = 30
         private const val TAG = "GlassesStatus"
         private const val CONNECT_TIMEOUT_MS = 1_500L
         private const val BATTERY_TIMEOUT_MS = 2_500L

@@ -5,11 +5,13 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.view.View
 import android.widget.RemoteViews
 import com.lordreset.glasswidgets.MainActivity
 import com.lordreset.glasswidgets.R
 import com.lordreset.glasswidgets.data.GlassesStatus
-import com.lordreset.glasswidgets.data.PhotosRepository
+import com.lordreset.glasswidgets.data.MediaRepository
 import com.lordreset.glasswidgets.data.ProjectedGlassesRepository
 import com.lordreset.glasswidgets.data.batteryLabel
 import com.lordreset.glasswidgets.data.statusLine
@@ -37,26 +39,38 @@ object GlassesWidgetUpdater {
         views.setTextViewText(R.id.widget_battery, batteryLabel(status.batteryLevel, status.charging))
         views.setTextViewText(R.id.widget_connection, statusLine(status.availability, status.deviceName))
         views.setProgressBar(R.id.widget_battery_bar, 100, status.batteryLevel ?: 0, false)
+
+        val importCount = status.glassesMedia.size
         views.setTextViewText(
             R.id.widget_updated,
-            "Updated ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(status.updatedAtEpochMs))} · Tap to open",
+            "Updated ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(status.updatedAtEpochMs))}" +
+                (if (importCount > 0) " · $importCount from glasses" else "") +
+                " · Tap to open",
         )
         views.setOnClickPendingIntent(R.id.widget_root, openAppPending(context))
         views.setOnClickPendingIntent(R.id.widget_refresh, refreshPending(context))
 
-        val photos = PhotosRepository(context)
-        photoIds.forEachIndexed { index, viewId ->
-            val bitmap = status.photos.getOrNull(index)?.let { photos.thumbnail(it.uri, THUMBNAIL_PX) }
+        val repository = MediaRepository(context)
+        // Prefer the glasses' own imports in the strip; fall back to the newest media overall.
+        val strip = status.glassesMedia.ifEmpty { status.recentMedia }
+        slots.forEachIndexed { index, (imageId, badgeId) ->
+            val item = strip.getOrNull(index)
+            val bitmap = item?.let { repository.thumbnail(Uri.parse(it.uri), THUMBNAIL_PX) }
             if (bitmap != null) {
-                views.setImageViewBitmap(viewId, bitmap)
+                views.setImageViewBitmap(imageId, bitmap)
             } else {
-                views.setImageViewResource(viewId, R.drawable.widget_photo_placeholder)
+                views.setImageViewResource(imageId, R.drawable.widget_photo_placeholder)
             }
+            views.setViewVisibility(badgeId, if (item?.isVideo == true) View.VISIBLE else View.GONE)
         }
         return views
     }
 
-    private val photoIds = listOf(R.id.widget_photo_1, R.id.widget_photo_2, R.id.widget_photo_3)
+    private val slots = listOf(
+        R.id.widget_photo_1 to R.id.widget_photo_1_badge,
+        R.id.widget_photo_2 to R.id.widget_photo_2_badge,
+        R.id.widget_photo_3 to R.id.widget_photo_3_badge,
+    )
 
     private fun openAppPending(context: Context): PendingIntent =
         PendingIntent.getActivity(

@@ -12,17 +12,18 @@ Everything comes from real sources on the phone:
 - **Connection / availability**: `ProjectedContext.isProjectedDeviceConnected` and the
   `XrDevice` lifecycle (`Connected`, `In use`, `Not connected`), plus the projected
   device's own name.
-- **Recently imported photos**: the newest images in the phone's media store (the pool
-  Samsung Gallery and Google Photos show).
+- **Photo and video imports**: the newest photos and videos in the phone's media store,
+  with a dedicated **From the glasses** section for everything in `DCIM/Glasses` (where
+  Google's glasses companion imports them - verified on a Pixel 9).
 - **Audio devices**: the glasses' own audio endpoints as reported by the SDK.
 - **Core settings**: eyewear settings are owned by Google's companion app, so the app
   links straight into it instead of pretending to toggle hardware.
 
 ## Screens
 
-| Dashboard | Widget |
-|---|---|
-| Battery hero, availability, photo strip, glasses info, "Add status widget" | 4×3 home-screen widget: battery + charging, availability, imports, refresh |
+| Status | Media | Widget |
+|---|---|---|
+| Glasses picture, battery, availability, latest imports | From the glasses + recent imports, photo viewer, video handoff | 4×3 home-screen widget: battery, availability, imports with video badges, refresh |
 
 Screenshots live in `screenshots/`.
 
@@ -61,11 +62,11 @@ app/src/main/java/com/lordreset/glasswidgets/
   MainActivity.kt / GlassWidgetsApp.kt   Compose shell, adaptive nav, keyboard shortcuts
   GlassWidgetsViewModel.kt              Live status + settings + widget pinning
   data/
-    GlassesModels.kt                    GlassesStatus, availability, photo model
+    GlassesModels.kt                    GlassesStatus, availability, media model
     ProjectedGlassesRepository.kt       Android XR projected service: presence, name,
                                         lifecycle, battery, audio devices
+    MediaRepository.kt                  Photos + videos from MediaStore, DCIM/Glasses filter
     StatusFormatting.kt                 Pure labels + slot padding + staleness (unit-tested)
-    PhotosRepository.kt                 MediaStore newest images + thumbnails
     SettingsStore.kt                    Theme/font/dynamic colour
   widget/
     GlassesStatusWidget.kt              AppWidgetProvider (30 min periodic + on demand)
@@ -76,7 +77,8 @@ app/src/main/java/com/lordreset/glasswidgets/
 
 ## Permissions
 
-- `READ_MEDIA_IMAGES` (13+) / `READ_EXTERNAL_STORAGE` (≤ 12): the recent-imports strip.
+- `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` (13+) or `READ_EXTERNAL_STORAGE` (≤ 12): the
+  imports strip and the From-the-glasses gallery.
 
 ## Known limits
 

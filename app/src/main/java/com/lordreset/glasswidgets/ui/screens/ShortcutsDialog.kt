@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 private val shortcuts = listOf(
-    "1 / 2" to "Status / Settings",
+    "1 / 2 / 3" to "Status / Media / Settings",
     "Ctrl+R" to "Refresh the glasses status",
     "?" to "This dialog",
 )

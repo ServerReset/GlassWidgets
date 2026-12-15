@@ -4,11 +4,13 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -50,11 +53,11 @@ import com.lordreset.glasswidgets.GlassWidgetsViewModel
 import com.lordreset.glasswidgets.R
 import com.lordreset.glasswidgets.data.GlassesAvailability
 import com.lordreset.glasswidgets.data.GlassesStatus
-import com.lordreset.glasswidgets.data.PhotoItem
-import com.lordreset.glasswidgets.data.PhotosRepository
+import com.lordreset.glasswidgets.data.MediaItem
+import com.lordreset.glasswidgets.data.MediaRepository
 import com.lordreset.glasswidgets.data.availabilityLabel
 import com.lordreset.glasswidgets.data.batteryLabel
-import com.lordreset.glasswidgets.data.hasPhotoPermission
+import com.lordreset.glasswidgets.data.hasMediaPermission
 import com.lordreset.glasswidgets.data.paddedSlots
 import com.lordreset.glasswidgets.data.statusLine
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
@@ -75,10 +78,11 @@ fun StatusScreen(
     vm: GlassWidgetsViewModel,
     adaptive: AdaptiveState,
     onRequestPermissions: () -> Unit,
+    onOpenMedia: () -> Unit,
 ) {
     val status = vm.status
     val context = LocalContext.current
-    val photoPermission = hasPhotoPermission(context)
+    val mediaPermission = hasMediaPermission(context)
     val scope = rememberCoroutineScope()
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -101,11 +105,13 @@ fun StatusScreen(
                 subtitle = "Live status from the Intelligent Eyewear.",
             )
             BatteryCard(status = status, refreshing = vm.refreshing, onRefresh = { vm.refresh(scope) })
-            PhotosCard(photos = status?.photos.orEmpty(), permission = photoPermission, onRequestPermissions = onRequestPermissions)
-            GlassesCard(
+            FromGlassesCard(
                 status = status,
-                onOpenGlassesApp = { vm.openGlassesApp(context) },
+                permission = mediaPermission,
+                onRequestPermissions = onRequestPermissions,
+                onOpenMedia = onOpenMedia,
             )
+            GlassesCard(status = status, onOpenGlassesApp = { vm.openGlassesApp(context) })
             WidgetCard(onAddWidget = { vm.requestStatusWidget() })
         }
     }
@@ -118,6 +124,12 @@ private fun BatteryCard(status: GlassesStatus?, refreshing: Boolean, onRefresh: 
         colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(
+                painterResource(R.drawable.ic_glasses_hero),
+                contentDescription = "Eyewear illustration",
+                modifier = Modifier.fillMaxWidth().height(96.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Battery", style = MaterialTheme.typography.titleSmall)
@@ -162,79 +174,55 @@ private fun BatteryCard(status: GlassesStatus?, refreshing: Boolean, onRefresh: 
 }
 
 @Composable
-private fun PhotosCard(photos: List<PhotoItem>, permission: Boolean, onRequestPermissions: () -> Unit) {
+private fun FromGlassesCard(
+    status: GlassesStatus?,
+    permission: Boolean,
+    onRequestPermissions: () -> Unit,
+    onOpenMedia: () -> Unit,
+) {
+    val glasses = status?.glassesMedia.orEmpty()
+    val strip = glasses.ifEmpty { status?.recentMedia.orEmpty() }
     Card(
         shape = TileShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Recent imports", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Text(
-                    "${photos.size} of 3",
+                    if (glasses.isEmpty()) "Recent imports" else "From the glasses",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    "${glasses.size} from glasses",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (!permission) {
-                Text(
-                    "Photo access is off, so imports can't be shown.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedButton(onClick = onRequestPermissions) { Text("Allow photo access") }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    paddedSlots(photos, 3).forEach { photo ->
-                        PhotoTile(uri = photo?.uri, modifier = Modifier.weight(1f))
+            when {
+                !permission -> {
+                    Text(
+                        "Photo and video access is off, so imports can't be shown.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = onRequestPermissions) { Text("Allow media access") }
+                }
+                strip.isEmpty() -> {
+                    Text(
+                        "No media yet. Photos and videos the glasses send land in DCIM/Glasses.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    paddedSlots(strip, 3).forEach { item ->
+                        MediaTile(item = item, modifier = Modifier.weight(1f), onClick = onOpenMedia)
                     }
                 }
-                Text(
-                    "Newest images from your gallery feed the widget.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }
-}
-
-@Composable
-private fun PhotoTile(uri: Uri?, modifier: Modifier = Modifier) {
-    val bitmap = rememberPhotoBitmap(uri)
-    Box(
-        modifier.height(88.dp).clip(SmallTileShape).background(MaterialTheme.colorScheme.surfaceVariant),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (bitmap != null) {
-            Image(
-                bitmap.asImageBitmap(),
-                contentDescription = "Recent import",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Icon(
-                painterResource(R.drawable.ic_photo),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun rememberPhotoBitmap(uri: Uri?): Bitmap? {
-    val context = LocalContext.current
-    var bitmap by remember(uri) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(uri) {
-        bitmap = if (uri == null) {
-            null
-        } else {
-            withContext(Dispatchers.IO) { PhotosRepository(context).thumbnail(uri, 256) }
-        }
-    }
-    return bitmap
 }
 
 @Composable
@@ -287,6 +275,69 @@ private fun WidgetCard(onAddWidget: () -> Unit) {
             }
         }
     }
+}
+
+/** Square thumbnail used by the dashboard and the media gallery. */
+@Composable
+fun MediaTile(item: MediaItem?, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
+    val bitmap = rememberMediaThumbnail(item)
+    Box(
+        modifier
+            .aspectRatio(1f)
+            .clip(SmallTileShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .then(if (item != null) Modifier.clickableSlot(onClick) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap.asImageBitmap(),
+                contentDescription = item?.displayName ?: "Import",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Icon(
+                painterResource(if (item?.isVideo == true) R.drawable.ic_play else R.drawable.ic_photo),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (item?.isVideo == true) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(6.dp)
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_play),
+                    contentDescription = "Video",
+                    tint = MaterialTheme.colorScheme.inverseOnSurface,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
+        }
+    }
+}
+
+private fun Modifier.clickableSlot(onClick: () -> Unit): Modifier = this.clickable(onClick = onClick)
+
+@Composable
+fun rememberMediaThumbnail(item: MediaItem?): Bitmap? {
+    val context = LocalContext.current
+    var bitmap by remember(item?.uri) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(item?.uri) {
+        bitmap = if (item == null) {
+            null
+        } else {
+            withContext(Dispatchers.IO) { MediaRepository(context).thumbnail(Uri.parse(item.uri), 256) }
+        }
+    }
+    return bitmap
 }
 
 @Composable

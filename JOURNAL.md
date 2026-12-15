@@ -35,3 +35,19 @@ Lessons earned while building GlassWidgets (see the build-android-material3 skil
 - **A phone can sit on a real user's screen**: adb UI automation on a personal device can
   land in whatever app the owner has open. Stop when the foreground changes unexpectedly;
   screenshots aren't worth hijacking someone's session.
+
+## 2026-12-15
+
+- **Reconnaissance beats guessing**: pulling `com.google.android.glasses.companion`'s APK and
+  grepping its string table (`aapt2 dump strings`) revealed the real feature set - photo
+  *and video* imports, `DCIM/Glasses` as the import destination, battery/charging/case
+  wording, auto-import. The on-device `/sdcard/DCIM/Glasses/IMG_20261211_201712616.jpg`
+  confirmed the folder. Mirror verified facts, not imagined ones.
+- **Projected-device media**: `MediaStore.Images` and `MediaStore.Video` must be merged for a
+  newest-first strip; `RELATIVE_PATH LIKE 'DCIM/Glasses%'` is the API 29+ way to isolate
+  glasses imports (`DATA` on older releases). `loadThumbnail` works for video URIs too.
+- **RemoteViews video badge**: a `FrameLayout` wrapper with an overlay `TextView` and
+  `setViewVisibility` is the supported way to mark video tiles in a widget.
+- **A personal phone isn't a test rig**: keyevents land in whatever app the owner has open.
+  When the foreground changes unexpectedly, stop - use the app's own UI dump or a headless
+  emulator instead of fighting the user for their screen.
