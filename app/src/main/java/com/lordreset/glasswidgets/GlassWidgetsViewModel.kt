@@ -1,0 +1,79 @@
+package com.lordreset.glasswidgets
+
+import android.app.Application
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import com.lordreset.glasswidgets.data.AppSettings
+import com.lordreset.glasswidgets.data.GlassesStatus
+import com.lordreset.glasswidgets.data.ProjectedGlassesRepository
+import com.lordreset.glasswidgets.data.SettingsStore
+import com.lordreset.glasswidgets.widget.GlassesStatusWidget
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+/** Owns the live glasses status and the app settings. */
+class GlassWidgetsViewModel(application: Application) : AndroidViewModel(application) {
+    private val settingsStore = SettingsStore(application)
+    val settings: StateFlow<AppSettings> = settingsStore.settings
+    private val repository = ProjectedGlassesRepository(application)
+
+    var status by mutableStateOf<GlassesStatus?>(null)
+        private set
+    var refreshing by mutableStateOf(false)
+        private set
+    var message by mutableStateOf<String?>(null)
+        private set
+
+    /** True when this phone carries Android XR's projected service (the glasses bridge). */
+    val projectedServiceAvailable: Boolean get() = repository.isSupported()
+
+    fun refresh(scope: CoroutineScope) {
+        if (refreshing) return
+        scope.launch {
+            refreshing = true
+            status = repository.load()
+            refreshing = false
+        }
+    }
+
+    /** True when the launcher accepted the pin request for the status widget. */
+    fun requestStatusWidget(): Boolean {
+        val app = getApplication<Application>()
+        val manager = AppWidgetManager.getInstance(app)
+        if (!manager.isRequestPinAppWidgetSupported) {
+            message = "This launcher doesn't support pinning widgets; add it from the widget picker"
+            return false
+        }
+        return manager.requestPinAppWidget(ComponentName(app, GlassesStatusWidget::class.java), null, null)
+    }
+
+    /** Opens Google's real glasses companion app, where the eyewear settings live. */
+    fun openGlassesApp(context: Context): Boolean = runCatching {
+        context.startActivity(
+            Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setPackage(COMPANION_PACKAGE),
+        )
+        true
+    }.getOrElse {
+        message = "The glasses companion app isn't available on this phone"
+        false
+    }
+
+    fun updateSettings(transform: (AppSettings) -> AppSettings) = settingsStore.update(transform)
+
+    fun clearMessage() {
+        message = null
+    }
+
+    private companion object {
+        const val COMPANION_PACKAGE = "com.google.android.glasses.companion"
+    }
+}

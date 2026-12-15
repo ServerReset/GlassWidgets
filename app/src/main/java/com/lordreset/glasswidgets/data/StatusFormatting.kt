@@ -1,0 +1,30 @@
+package com.lordreset.glasswidgets.data
+
+/** Battery reading as text; an unknown reading is a dash, never a fake 0%. Charging gets its own marker. */
+fun batteryLabel(percent: Int?, charging: Boolean?): String = when {
+    percent == null -> "–"
+    charging == true -> "${percent.coerceIn(0, 100)}% ⚡"
+    else -> "${percent.coerceIn(0, 100)}%"
+}
+
+fun availabilityLabel(availability: GlassesAvailability): String = when (availability) {
+    GlassesAvailability.DISCONNECTED -> "Not connected"
+    GlassesAvailability.CONNECTED -> "Connected"
+    GlassesAvailability.IN_USE -> "In use"
+}
+
+/** One line for the widget and dashboard: availability first, device name when we have it. */
+fun statusLine(availability: GlassesAvailability, name: String?): String {
+    val label = availabilityLabel(availability)
+    return if (availability == GlassesAvailability.DISCONNECTED || name == null) label else "$label · $name"
+}
+
+/** Pads a list so the widget layout always has the same number of slots. */
+fun <T> paddedSlots(items: List<T>, slots: Int): List<T?> =
+    List(slots) { index -> items.getOrNull(index) }
+
+/** A status older than this is worth showing as stale in the app. */
+const val STATUS_FRESH_FOR_MS = 5 * 60_000L
+
+fun isStale(lastUpdatedEpochMs: Long, nowEpochMs: Long, freshForMs: Long = STATUS_FRESH_FOR_MS): Boolean =
+    nowEpochMs - lastUpdatedEpochMs > freshForMs

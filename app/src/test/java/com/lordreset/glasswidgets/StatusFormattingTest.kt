@@ -1,0 +1,52 @@
+package com.lordreset.glasswidgets
+
+import com.lordreset.glasswidgets.data.GlassesAvailability
+import com.lordreset.glasswidgets.data.availabilityLabel
+import com.lordreset.glasswidgets.data.batteryLabel
+import com.lordreset.glasswidgets.data.isStale
+import com.lordreset.glasswidgets.data.paddedSlots
+import com.lordreset.glasswidgets.data.statusLine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class StatusFormattingTest {
+    @Test
+    fun `battery label clamps never invents and marks charging`() {
+        assertEquals("82%", batteryLabel(82, charging = false))
+        assertEquals("82% ⚡", batteryLabel(82, charging = true))
+        assertEquals("100%", batteryLabel(150, charging = false))
+        assertEquals("0%", batteryLabel(-5, charging = false))
+        assertEquals("–", batteryLabel(null, charging = null))
+    }
+
+    @Test
+    fun `availability labels cover every lifecycle state`() {
+        assertEquals("Not connected", availabilityLabel(GlassesAvailability.DISCONNECTED))
+        assertEquals("Connected", availabilityLabel(GlassesAvailability.CONNECTED))
+        assertEquals("In use", availabilityLabel(GlassesAvailability.IN_USE))
+    }
+
+    @Test
+    fun `status line adds the device name only when available`() {
+        assertEquals("Not connected", statusLine(GlassesAvailability.DISCONNECTED, "Intelligent Eyewear"))
+        assertEquals("Connected · Intelligent Eyewear", statusLine(GlassesAvailability.CONNECTED, "Intelligent Eyewear"))
+        assertEquals("In use", statusLine(GlassesAvailability.IN_USE, null))
+    }
+
+    @Test
+    fun `padded slots pad and truncate`() {
+        assertEquals(listOf("a", "b", null), paddedSlots(listOf("a", "b"), 3))
+        assertEquals(listOf("a", "b"), paddedSlots(listOf("a", "b", "c"), 2))
+        assertEquals(listOf(null, null), paddedSlots(emptyList<String>(), 2))
+    }
+
+    @Test
+    fun `staleness follows the freshness window`() {
+        val now = 1_000_000L
+        assertFalse(isStale(now - 1_000, now))
+        assertTrue(isStale(now - 10 * 60_000, now))
+        assertTrue(isStale(0, now))
+    }
+}

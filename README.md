@@ -1,0 +1,86 @@
+# GlassWidgets
+
+A real companion for the **Google Intelligent Eyewear** (Android XR glasses). The glasses
+have no screen, so GlassWidgets puts their live state on your phone: a home-screen widget
+and a small dashboard.
+
+Everything comes from real sources on the phone:
+
+- **Battery** (`BatteryState`): level and charging state from Android XR's projected
+  service via `ProjectedDeviceController`. When the glasses are not connected the widget
+  shows `–`, never a made-up number.
+- **Connection / availability**: `ProjectedContext.isProjectedDeviceConnected` and the
+  `XrDevice` lifecycle (`Connected`, `In use`, `Not connected`), plus the projected
+  device's own name.
+- **Recently imported photos**: the newest images in the phone's media store (the pool
+  Samsung Gallery and Google Photos show).
+- **Audio devices**: the glasses' own audio endpoints as reported by the SDK.
+- **Core settings**: eyewear settings are owned by Google's companion app, so the app
+  links straight into it instead of pretending to toggle hardware.
+
+## Screens
+
+| Dashboard | Widget |
+|---|---|
+| Battery hero, availability, photo strip, glasses info, "Add status widget" | 4×3 home-screen widget: battery + charging, availability, imports, refresh |
+
+Screenshots live in `screenshots/`.
+
+## Real-device behaviour
+
+The glasses must be connected to the host phone for live data. On a phone without the
+glasses nearby, the app shows the real disconnected state. `com.google.android.feature.XR_PROJECTED`
+is the phone feature the projected service needs.
+
+## Build
+
+Needs JDK 17 and an Android SDK (compileSdk 37):
+
+```sh
+ANDROID_HOME=$HOME/Android/Sdk ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleRelease
+```
+
+Release signing uses environment variables; the keystore never lives in the tree:
+
+```sh
+export GLASSWIDGETS_STORE_FILE=/path/to/release.jks
+export GLASSWIDGETS_STORE_PASSWORD=...
+export GLASSWIDGETS_KEY_ALIAS=glasswidgets
+export GLASSWIDGETS_KEY_PASSWORD=...
+```
+
+## Dependencies
+
+- `androidx.xr.runtime:runtime:1.1.0-alpha03`
+- `androidx.xr.projected:projected:1.0.0-alpha15`
+
+## Architecture
+
+```
+app/src/main/java/com/lordreset/glasswidgets/
+  MainActivity.kt / GlassWidgetsApp.kt   Compose shell, adaptive nav, keyboard shortcuts
+  GlassWidgetsViewModel.kt              Live status + settings + widget pinning
+  data/
+    GlassesModels.kt                    GlassesStatus, availability, photo model
+    ProjectedGlassesRepository.kt       Android XR projected service: presence, name,
+                                        lifecycle, battery, audio devices
+    StatusFormatting.kt                 Pure labels + slot padding + staleness (unit-tested)
+    PhotosRepository.kt                 MediaStore newest images + thumbnails
+    SettingsStore.kt                    Theme/font/dynamic colour
+  widget/
+    GlassesStatusWidget.kt              AppWidgetProvider (30 min periodic + on demand)
+    GlassesWidgetUpdater.kt             RemoteViews builder
+    WidgetRefreshReceiver.kt            Refresh chip
+  ui/                                   Material 3 Expressive theme, adaptive layout, screens
+```
+
+## Permissions
+
+- `READ_MEDIA_IMAGES` (13+) / `READ_EXTERNAL_STORAGE` (≤ 12): the recent-imports strip.
+
+## Known limits
+
+- There is no public API for a third-party app to change eyewear settings; the app opens
+  the real companion app instead.
+- Widget refresh is bounded by Android's 30-minute `updatePeriodMillis`; the refresh chip
+  and opening the app update immediately.
