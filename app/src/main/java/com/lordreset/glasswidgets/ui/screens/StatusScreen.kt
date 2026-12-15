@@ -2,6 +2,7 @@ package com.lordreset.glasswidgets.ui.screens
 
 import android.graphics.Bitmap
 import android.net.Uri
+import android.speech.SpeechRecognizer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,6 +23,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
@@ -56,8 +60,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.lordreset.glasswidgets.GlassWidgetsViewModel
 import com.lordreset.glasswidgets.R
+import com.lordreset.glasswidgets.audio.GlassesSpeech
 import com.lordreset.glasswidgets.audio.GlassesSpeaker
 import com.lordreset.glasswidgets.data.GlassesAvailability
 import com.lordreset.glasswidgets.data.GlassesStatus
@@ -120,7 +126,7 @@ fun StatusScreen(
                 onRequestPermissions = onRequestPermissions,
                 onOpenMedia = onOpenMedia,
             )
-            GlassesCard(status = status, onOpenGlassesApp = { vm.openGlassesApp(context) })
+            GlassesCard(status = status, vm = vm, onOpenGlassesApp = { vm.openGlassesApp(context) })
             WidgetCard(onAddWidget = { vm.requestStatusWidget() })
         }
     }
@@ -242,7 +248,15 @@ private fun FromGlassesCard(
 }
 
 @Composable
-private fun GlassesCard(status: GlassesStatus?, onOpenGlassesApp: () -> Unit) {
+private fun GlassesCard(status: GlassesStatus?, vm: GlassWidgetsViewModel, onOpenGlassesApp: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val speech = remember { GlassesSpeech(context) }
+    var listening by remember { mutableStateOf(false) }
+    var transcript by remember { mutableStateOf("") }
+    var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+    DisposableEffect(Unit) { onDispose { recognizer?.destroy() } }
     Card(
         shape = TileShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -260,6 +274,48 @@ private fun GlassesCard(status: GlassesStatus?, onOpenGlassesApp: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { vm.captureFromGlasses(scope, lifecycleOwner) }) {
+                    Icon(Icons.Filled.PhotoCamera, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Capture")
+                }
+                OutlinedButton(
+                    enabled = listening || speech.isAvailable(),
+                    onClick = {
+                        if (listening) {
+                            recognizer?.stopListening()
+                            listening = false
+                        } else {
+                            recognizer?.destroy()
+                            recognizer = speech.start(
+                                onReady = { listening = true },
+                                onPartial = { transcript = it },
+                                onResult = { transcript = it; listening = false },
+                                onError = { transcript = it; listening = false },
+                                onDone = { listening = false },
+                            )
+                        }
+                    },
+                ) {
+                    Icon(
+                        if (listening) Icons.Filled.MicOff else Icons.Filled.Mic,
+                        contentDescription = null,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (listening) "Stop" else "Listen")
+                }
+            }
+            if (transcript.isNotBlank()) {
+                Text(transcript, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (!speech.isAvailable()) {
+                Text(
+                    "Speech recognition isn't available on this device.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             OutlinedButton(onClick = onOpenGlassesApp) {

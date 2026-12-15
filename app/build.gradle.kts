@@ -15,8 +15,8 @@ android {
         applicationId = "com.lordreset.glasswidgets"
         minSdk = 26
         targetSdk = 37
-        versionCode = providers.environmentVariable("GLASSWIDGETS_VERSION_CODE").orNull?.toIntOrNull() ?: 4
-        versionName = providers.environmentVariable("GLASSWIDGETS_VERSION_NAME").orNull ?: "1.1.2"
+        versionCode = providers.environmentVariable("GLASSWIDGETS_VERSION_CODE").orNull?.toIntOrNull() ?: 5
+        versionName = providers.environmentVariable("GLASSWIDGETS_VERSION_NAME").orNull ?: "1.1.3"
     }
 
     if (releaseStoreFile != null) {
@@ -87,6 +87,9 @@ dependencies {
     implementation(libs.compose.material.icons.extended)
     implementation(libs.compose.material3.adaptive)
     implementation(libs.androidx.window)
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.xr.runtime)
     implementation(libs.androidx.xr.projected)
     debugImplementation(libs.compose.ui.tooling)

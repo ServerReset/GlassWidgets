@@ -3,16 +3,19 @@ package com.lordreset.glasswidgets
 import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.os.Build
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.LifecycleOwner
 import com.lordreset.glasswidgets.data.AppSettings
 import com.lordreset.glasswidgets.data.GlassesStatus
 import com.lordreset.glasswidgets.data.ProjectedGlassesRepository
 import com.lordreset.glasswidgets.data.SettingsStore
+import com.lordreset.glasswidgets.camera.GlassesCamera
 import com.lordreset.glasswidgets.widget.GlassesStatusWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +68,25 @@ class GlassWidgetsViewModel(application: Application) : AndroidViewModel(applica
     }.getOrElse {
         message = "The glasses companion app isn't available on this phone"
         false
+    }
+
+    /** Captures one photo from the glasses camera into DCIM/Glasses. */
+    fun captureFromGlasses(scope: CoroutineScope, lifecycleOwner: LifecycleOwner) {
+        val camera = GlassesCamera(getApplication())
+        if (!camera.isSupportedDevice()) {
+            message = "Camera capture needs connected glasses on this phone"
+            return
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return
+        scope.launch {
+            message = "Capturing from the glasses…"
+            camera.capture(lifecycleOwner)
+                .onSuccess {
+                    refresh(scope)
+                    message = "Photo captured from the glasses"
+                }
+                .onFailure { message = it.message ?: "Capture failed" }
+        }
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) = settingsStore.update(transform)

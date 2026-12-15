@@ -95,6 +95,8 @@ fun GlassWidgetsApp(vm: GlassWidgetsViewModel) {
             } else {
                 add(Manifest.permission.READ_EXTERNAL_STORAGE)
             }
+            add(Manifest.permission.CAMERA)
+            add(Manifest.permission.RECORD_AUDIO)
         }.toTypedArray()
     }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
