@@ -61,6 +61,7 @@ class ProjectedGlassesRepository(private val context: Context) {
             var availability = GlassesAvailability.CONNECTED
             var battery: BatteryState? = null
             var audioNames: List<String> = emptyList()
+            var capabilityNames: List<String> = emptyList()
 
             val projectedContext = runCatching { ProjectedContext.createProjectedDeviceContext(context) }.getOrNull()
             if (projectedContext != null) {
@@ -79,6 +80,9 @@ class ProjectedGlassesRepository(private val context: Context) {
                         audioNames = controller.audioDevices
                             .mapNotNull { it.productName?.toString()?.takeIf(String::isNotBlank) }
                             .distinct()
+                        capabilityNames = controller.capabilities
+                            .map { it.toString().substringAfterLast('.').substringAfterLast('$') }
+                            .distinct()
                         battery = readBattery(controller)
                     } finally {
                         controller.close()
@@ -93,6 +97,7 @@ class ProjectedGlassesRepository(private val context: Context) {
                 charging = battery?.isCharging,
                 availability = availability,
                 audioDeviceNames = audioNames,
+                capabilityNames = capabilityNames,
                 recentMedia = recent,
                 glassesMedia = fromGlasses,
                 updatedAtEpochMs = now,

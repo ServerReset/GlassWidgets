@@ -37,6 +37,10 @@ fun statusSpeech(status: GlassesStatus): String = buildString {
     status.audioDeviceNames.firstOrNull()?.let { append(" Audio on $it.") }
 }.trim()
 
+/** Human-readable capability list, e.g. "audio output · camera". */
+fun capabilityLabel(names: List<String>): String =
+    if (names.isEmpty()) "–" else names.joinToString(" · ") { it.lowercase().replace('_', ' ') }
+
 /** Pads a list so the widget layout always has the same number of slots. */
 fun <T> paddedSlots(items: List<T>, slots: Int): List<T?> =
     List(slots) { index -> items.getOrNull(index) }

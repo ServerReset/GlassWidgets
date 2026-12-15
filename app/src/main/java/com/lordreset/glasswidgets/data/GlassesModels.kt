@@ -32,6 +32,8 @@ data class GlassesStatus(
     val charging: Boolean? = null,
     val availability: GlassesAvailability = GlassesAvailability.DISCONNECTED,
     val audioDeviceNames: List<String> = emptyList(),
+    /** Intrinsic capabilities reported by the projected device (stable for its lifetime). */
+    val capabilityNames: List<String> = emptyList(),
     /** Newest photos and videos anywhere on the phone. */
     val recentMedia: List<MediaItem> = emptyList(),
     /** The subset that the glasses companion imported into DCIM/Glasses. */

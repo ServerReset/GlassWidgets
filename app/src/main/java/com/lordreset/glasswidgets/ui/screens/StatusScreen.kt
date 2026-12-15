@@ -71,6 +71,7 @@ import com.lordreset.glasswidgets.data.MediaItem
 import com.lordreset.glasswidgets.data.MediaRepository
 import com.lordreset.glasswidgets.data.availabilityLabel
 import com.lordreset.glasswidgets.data.batteryLabel
+import com.lordreset.glasswidgets.data.capabilityLabel
 import com.lordreset.glasswidgets.data.hasMediaPermission
 import com.lordreset.glasswidgets.data.paddedSlots
 import com.lordreset.glasswidgets.data.statusLine
@@ -267,6 +268,15 @@ private fun GlassesCard(status: GlassesStatus?, vm: GlassWidgetsViewModel, onOpe
                 statusLine(status?.availability ?: GlassesAvailability.DISCONNECTED, status?.deviceName),
                 style = MaterialTheme.typography.bodyLarge,
             )
+            if (status?.capabilityNames?.isNotEmpty() == true) {
+                Text(
+                    "Capabilities · ${capabilityLabel(status.capabilityNames)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             if (status?.audioDeviceNames?.isNotEmpty() == true) {
                 Text(
                     "Audio · ${status.audioDeviceNames.joinToString(" · ")}",

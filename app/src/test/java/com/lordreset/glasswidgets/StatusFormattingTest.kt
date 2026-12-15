@@ -3,6 +3,7 @@ package com.lordreset.glasswidgets
 import com.lordreset.glasswidgets.data.GlassesAvailability
 import com.lordreset.glasswidgets.data.availabilityLabel
 import com.lordreset.glasswidgets.data.batteryLabel
+import com.lordreset.glasswidgets.data.capabilityLabel
 import com.lordreset.glasswidgets.data.isStale
 import com.lordreset.glasswidgets.data.paddedSlots
 import com.lordreset.glasswidgets.data.statusLine
@@ -40,6 +41,12 @@ class StatusFormattingTest {
         assertEquals(listOf("a", "b", null), paddedSlots(listOf("a", "b"), 3))
         assertEquals(listOf("a", "b"), paddedSlots(listOf("a", "b", "c"), 2))
         assertEquals(listOf(null, null), paddedSlots(emptyList<String>(), 2))
+    }
+
+    @Test
+    fun `capability label joins and normalises names`() {
+        assertEquals("–", capabilityLabel(emptyList()))
+        assertEquals("audio output · camera", capabilityLabel(listOf("AUDIO_OUTPUT", "Camera")))
     }
 
     @Test
