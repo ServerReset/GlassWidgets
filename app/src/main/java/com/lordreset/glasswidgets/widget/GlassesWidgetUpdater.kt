@@ -62,6 +62,14 @@ object GlassesWidgetUpdater {
                 views.setImageViewResource(imageId, R.drawable.widget_photo_placeholder)
             }
             views.setViewVisibility(badgeId, if (item?.isVideo == true) View.VISIBLE else View.GONE)
+            views.setContentDescription(
+                imageId,
+                when {
+                    item == null -> "No import yet"
+                    item.isVideo -> "Video import: ${item.displayName}"
+                    else -> "Photo import: ${item.displayName}"
+                },
+            )
         }
         return views
     }
