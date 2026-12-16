@@ -1,14 +1,22 @@
 package com.lordreset.glasswidgets.ui.screens
 
+import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.speech.SpeechRecognizer
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -19,45 +27,52 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BatteryFull
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MicOff
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Widgets
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.outlined.AccessibilityNew
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.MonitorHeart
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SplitButtonDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SplitButtonLayout
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.material3.TextButton
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -70,14 +85,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.lordreset.glasswidgets.GlassWidgetsViewModel
 import com.lordreset.glasswidgets.R
@@ -92,16 +110,13 @@ import com.lordreset.glasswidgets.data.batteryLabel
 import com.lordreset.glasswidgets.data.capabilityLabel
 import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.hasMediaPermission
-import com.lordreset.glasswidgets.data.paddedSlots
 import com.lordreset.glasswidgets.data.statusLine
 import com.lordreset.glasswidgets.data.statusSpeech
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
 import com.lordreset.glasswidgets.ui.components.LayoutMode
-import com.lordreset.glasswidgets.ui.components.PageHeader
 import com.lordreset.glasswidgets.ui.components.PillTone
 import com.lordreset.glasswidgets.ui.components.StatusPill
 import com.lordreset.glasswidgets.ui.theme.ChipShape
-import com.lordreset.glasswidgets.ui.theme.SmallTileShape
 import com.lordreset.glasswidgets.ui.theme.TileShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -114,11 +129,15 @@ fun StatusScreen(
     adaptive: AdaptiveState,
     onRequestPermissions: () -> Unit,
     onOpenMedia: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val status = vm.status
     val context = LocalContext.current
-    val mediaPermission = hasMediaPermission(context)
     val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var showDiagnostics by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
+    val openCompanion = { vm.openGlassesApp(context) }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -132,116 +151,150 @@ fun StatusScreen(
                     top = 20.dp,
                     bottom = if (adaptive.mode == LayoutMode.COMPACT) 120.dp else 24.dp,
                 ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            PageHeader(
-                eyebrow = "Android XR",
-                title = "Your glasses",
-                subtitle = "Live status from the Intelligent Eyewear.",
-            )
-            BatteryCard(status = status, refreshing = vm.refreshing, onRefresh = { vm.refresh(scope) })
-            FromGlassesCard(
+            GlassesHeader(
                 status = status,
-                permission = mediaPermission,
+                refreshing = vm.refreshing,
+                onRefresh = { vm.refresh(scope) },
+            )
+            ImportsCard(
+                status = status,
+                permission = hasMediaPermission(context),
                 onRequestPermissions = onRequestPermissions,
                 onOpenMedia = onOpenMedia,
             )
-            GlassesCard(status = status, vm = vm, onOpenGlassesApp = { vm.openGlassesApp(context) })
+            VoiceCard(status = status)
+            SettingsGroup {
+                SettingsRow(Icons.Outlined.PhotoCamera, "Camera", onClick = { vm.captureFromGlasses(scope, lifecycleOwner) })
+                SettingsRow(Icons.Outlined.AutoAwesome, "AI assistants", showDivider = false, onClick = {
+                    vm.askGemini(context, null)
+                })
+            }
+            SettingsGroup {
+                SettingsRow(Icons.Outlined.Notifications, "Notifications", onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                })
+                SettingsRow(Icons.Outlined.Tune, "Advanced features", onClick = onOpenSettings)
+                SettingsRow(Icons.Outlined.AccessibilityNew, "Accessibility", showDivider = false, onClick = onOpenSettings)
+            }
+            SettingsGroup {
+                SettingsRow(Icons.Outlined.LocationOn, "Find my glasses", onClick = { openCompanion() })
+                SettingsRow(Icons.Outlined.Lightbulb, "Tips and user guide", onClick = { openCompanion() })
+                SettingsRow(Icons.Outlined.Storefront, "Store", showDivider = false, onClick = {
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://store.google.com")))
+                    }
+                })
+            }
+            SettingsGroup {
+                SettingsRow(Icons.Outlined.MonitorHeart, "Diagnostics", showDivider = false, onClick = { showDiagnostics = true })
+            }
+            SettingsGroup {
+                SettingsRow(Icons.Outlined.RestartAlt, "Reset", onClick = { openCompanion() })
+                SettingsRow(Icons.Outlined.SystemUpdate, "Glasses software update", onClick = { openCompanion() })
+                SettingsRow(Icons.Outlined.Info, "About glasses", showDivider = false, onClick = { showAbout = true })
+            }
             WidgetCard(onAddWidget = { vm.requestStatusWidget() }, onRefresh = { vm.refresh(scope) })
         }
     }
+
+    if (showDiagnostics) {
+        DiagnosticsDialog(status = status, projectedServiceAvailable = vm.projectedServiceAvailable, onDismiss = { showDiagnostics = false })
+    }
+    if (showAbout) {
+        AboutDialog(status = status, onDismiss = { showAbout = false })
+    }
 }
 
+/** The companion-style header: big title, real glasses photo, name and battery. */
 @Composable
-private fun BatteryCard(status: GlassesStatus?, refreshing: Boolean, onRefresh: () -> Unit) {
-    val context = LocalContext.current
-    val speaker = remember { GlassesSpeaker(context) }
-    DisposableEffect(speaker) {
-        speaker.start()
-        onDispose { speaker.shutdown() }
-    }
-    ElevatedCard(
-        shape = TileShape,
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.fillMaxWidth().height(112.dp), contentAlignment = Alignment.Center) {
-                val morphTransition = rememberInfiniteTransition(label = "heroMorph")
-                val morphRotation by morphTransition.animateFloat(
-                    initialValue = 0f,
-                    targetValue = 360f,
-                    animationSpec = infiniteRepeatable(tween(24_000, easing = LinearEasing)),
-                    label = "heroMorphProgress",
-                )
-                val shapeColor = MaterialTheme.colorScheme.primaryContainer
-                Box(
-                    Modifier
-                        .size(104.dp)
-                        .graphicsLayer { rotationZ = morphRotation }
-                        .background(shapeColor, MaterialShapes.Cookie9Sided.toShape()),
-                )
-                Icon(
-                    painterResource(R.drawable.ic_glasses_hero),
-                    contentDescription = "Eyewear illustration",
-                    modifier = Modifier.width(200.dp).height(88.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Battery", style = MaterialTheme.typography.titleSmall)
-                    Surface(
-                        shape = MaterialShapes.Cookie9Sided.toShape(),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ) {
-                        Text(
-                            batteryLabel(status?.batteryLevel, status?.charging),
-                            style = MaterialTheme.typography.displayMedium,
-                            fontWeight = FontWeight.Black,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                        )
-                    }
-                }
-                StatusPill(
-                    text = availabilityLabel(status?.availability ?: GlassesAvailability.DISCONNECTED),
-                    tone = when (status?.availability) {
-                        GlassesAvailability.IN_USE, GlassesAvailability.CONNECTED -> PillTone.GOOD
-                        else -> PillTone.NEUTRAL
-                    },
-                )
-            }
-            LinearWavyProgressIndicator(
-                progress = { (status?.batteryLevel ?: 0) / 100f },
-                modifier = Modifier.fillMaxWidth().height(12.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+private fun GlassesHeader(status: GlassesStatus?, refreshing: Boolean, onRefresh: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "GlassWidgets",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
             )
+            if (refreshing) {
+                LoadingIndicator(Modifier.size(22.dp))
+            } else {
+                IconButton(onClick = onRefresh) {
+                    Icon(Icons.Filled.Refresh, contentDescription = "Refresh status")
+                }
+            }
+        }
+        Image(
+            painterResource(R.drawable.glasses_gm),
+            contentDescription = "Your glasses",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxWidth().height(150.dp).padding(top = 10.dp),
+        )
+        Text(
+            (status?.deviceName ?: "Your glasses").uppercase(),
+            style = MaterialTheme.typography.labelLarge,
+            letterSpacing = 2.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.BatteryFull, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                batteryLabel(status?.batteryLevel, status?.charging),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (status?.charging == true) {
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Filled.Bolt, contentDescription = "Charging", modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(16.dp))
+            StatusPill(
+                text = availabilityLabel(status?.availability ?: GlassesAvailability.DISCONNECTED),
+                tone = when (status?.availability) {
+                    GlassesAvailability.IN_USE, GlassesAvailability.CONNECTED -> PillTone.GOOD
+                    else -> PillTone.NEUTRAL
+                },
+            )
+        }
+        LinearWavyProgressIndicator(
+            progress = { (status?.batteryLevel ?: 0) / 100f },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(12.dp),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 statusLine(status?.availability ?: GlassesAvailability.DISCONNECTED, status?.deviceName),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (refreshing) {
-                    LoadingIndicator(Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                }
-                Text(
-                    "Updated ${timeLabel(status?.updatedAtEpochMs)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { speaker.speak(statusSpeech(status ?: GlassesStatus())) }) { Text("Speak") }
-                TextButton(onClick = onRefresh) { Text("Refresh") }
-            }
+            Text(
+                "Updated ${timeLabel(status?.updatedAtEpochMs)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
+/** Imported photos and videos, like the companion's carousel with View all. */
 @Composable
-private fun FromGlassesCard(
+private fun ImportsCard(
     status: GlassesStatus?,
     permission: Boolean,
     onRequestPermissions: () -> Unit,
@@ -253,18 +306,16 @@ private fun FromGlassesCard(
         shape = TileShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (glasses.isEmpty()) "Recent imports" else "From the glasses",
+                    "Imported photos and videos",
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
-                Text(
-                    "${glasses.size} from glasses",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (strip.isNotEmpty()) {
+                    TextButton(onClick = onOpenMedia) { Text("View all") }
+                }
             }
             when {
                 !permission -> {
@@ -272,19 +323,26 @@ private fun FromGlassesCard(
                         "Photo and video access is off, so imports can't be shown.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp),
                     )
-                    OutlinedButton(onClick = onRequestPermissions) { Text("Allow media access") }
+                    OutlinedButton(onClick = onRequestPermissions, modifier = Modifier.padding(horizontal = 16.dp)) {
+                        Text("Allow media access")
+                    }
                 }
                 strip.isEmpty() -> {
                     Text(
                         "No media yet. Photos and videos the glasses send land in DCIM/Glasses.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
-                else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    paddedSlots(strip, 3).forEach { item ->
-                        MediaTile(item = item, modifier = Modifier.weight(1f), onClick = onOpenMedia)
+                else -> LazyRow(
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(strip, key = { it.uri }) { item ->
+                        MediaTile(item = item, modifier = Modifier.size(96.dp), onClick = onOpenMedia)
                     }
                 }
             }
@@ -292,50 +350,34 @@ private fun FromGlassesCard(
     }
 }
 
+/** Speech from the glasses mic, spoken back through the glasses. */
 @Composable
-private fun GlassesCard(status: GlassesStatus?, vm: GlassWidgetsViewModel, onOpenGlassesApp: () -> Unit) {
+private fun VoiceCard(status: GlassesStatus?) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val lifecycleOwner = LocalLifecycleOwner.current
     val speech = remember { GlassesSpeech(context) }
+    val speaker = remember { GlassesSpeaker(context) }
     var listening by remember { mutableStateOf(false) }
     var transcript by remember { mutableStateOf("") }
     var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
-    DisposableEffect(Unit) { onDispose { recognizer?.destroy() } }
+    DisposableEffect(Unit) {
+        speaker.start()
+        onDispose {
+            recognizer?.destroy()
+            speaker.shutdown()
+        }
+    }
     Card(
         shape = TileShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Glasses", style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Voice", style = MaterialTheme.typography.titleMedium)
             Text(
-                statusLine(status?.availability ?: GlassesAvailability.DISCONNECTED, status?.deviceName),
-                style = MaterialTheme.typography.bodyLarge,
+                "Speech from the glasses mic, spoken back through the glasses.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (status?.capabilityNames?.isNotEmpty() == true) {
-                Text(
-                    "Capabilities · ${capabilityLabel(status.capabilityNames)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (status?.audioDeviceNames?.isNotEmpty() == true) {
-                Text(
-                    "Audio · ${status.audioDeviceNames.joinToString(" · ")}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { vm.captureFromGlasses(scope, lifecycleOwner) }) {
-                    Icon(Icons.Filled.PhotoCamera, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Capture")
-                }
                 OutlinedButton(
                     enabled = listening || speech.isAvailable(),
                     onClick = {
@@ -354,21 +396,18 @@ private fun GlassesCard(status: GlassesStatus?, vm: GlassWidgetsViewModel, onOpe
                         }
                     },
                 ) {
-                    Icon(
-                        if (listening) Icons.Filled.MicOff else Icons.Filled.Mic,
-                        contentDescription = null,
-                    )
+                    Icon(if (listening) Icons.Filled.MicOff else Icons.Filled.Mic, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(if (listening) "Stop" else "Listen")
+                }
+                OutlinedButton(onClick = { speaker.speak(statusSpeech(status ?: GlassesStatus())) }) {
+                    Icon(Icons.Filled.VolumeUp, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Speak")
                 }
             }
             if (transcript.isNotBlank()) {
                 Text(transcript, style = MaterialTheme.typography.bodyMedium)
-            }
-            OutlinedButton(onClick = { vm.askGemini(context, transcript.takeIf { it.isNotBlank() }) }) {
-                Icon(Icons.Filled.AutoAwesome, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Ask Gemini")
             }
             if (!speech.isAvailable()) {
                 Text(
@@ -377,12 +416,102 @@ private fun GlassesCard(status: GlassesStatus?, vm: GlassWidgetsViewModel, onOpe
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlinedButton(onClick = onOpenGlassesApp) {
-                Icon(Icons.Filled.Settings, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Open glasses app")
-            }
         }
+    }
+}
+
+@Composable
+private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        shape = TileShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column { content() }
+    }
+}
+
+@Composable
+private fun SettingsRow(
+    icon: ImageVector,
+    label: String,
+    showDivider: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickableSlot(onClick)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(18.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+    }
+    if (showDivider) {
+        HorizontalDivider(
+            Modifier.padding(start = 62.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+        )
+    }
+}
+
+@Composable
+private fun DiagnosticsDialog(
+    status: GlassesStatus?,
+    projectedServiceAvailable: Boolean,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        title = { Text("Diagnostics") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                DiagnosticLine("Device", status?.deviceName ?: "None reported")
+                DiagnosticLine("Availability", availabilityLabel(status?.availability ?: GlassesAvailability.DISCONNECTED))
+                DiagnosticLine("Battery", batteryLabel(status?.batteryLevel, status?.charging))
+                DiagnosticLine("Audio", status?.audioDeviceNames?.joinToString(", ")?.ifBlank { null } ?: "None reported")
+                DiagnosticLine("Capabilities", capabilityLabel(status?.capabilityNames.orEmpty()).ifBlank { "None reported" })
+                DiagnosticLine("Projected service", if (projectedServiceAvailable) "Available" else "Not on this phone")
+                DiagnosticLine("Updated", timeLabel(status?.updatedAtEpochMs))
+            }
+        },
+    )
+}
+
+@Composable
+private fun AboutDialog(status: GlassesStatus?, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        title = { Text("About glasses") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                DiagnosticLine("Name", status?.deviceName ?: "None reported")
+                DiagnosticLine("Platform", "Android XR projected eyewear")
+                DiagnosticLine("Status", availabilityLabel(status?.availability ?: GlassesAvailability.DISCONNECTED))
+                Text(
+                    "GlassWidgets reads this information from Android XR's projected service on your phone.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun DiagnosticLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(110.dp),
+        )
+        Text(value, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

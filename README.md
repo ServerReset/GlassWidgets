@@ -27,6 +27,13 @@ Everything comes from real sources on the phone:
 
 ## Design
 
+The home screen mirrors Google's own Glasses companion app: a real product render of the
+eyewear (the same art Google ships in `com.google.android.glasses.companion`), the device
+name, battery and availability, an imported-media carousel with **View all**, and grouped
+settings rows (Camera, AI assistants, Notifications, Advanced features, Accessibility,
+Find my glasses, Tips, Store, Diagnostics, Reset, Software update, About glasses).
+Rows we cannot own deep-link into Google's companion app instead of faking toggles.
+
 Material 3 Expressive throughout: `MaterialExpressiveTheme` with `MotionScheme.expressive()`,
 a wavy battery indicator (`LinearWavyProgressIndicator`), the expressive `LoadingIndicator`
 while refreshing, a slowly rotating shape motif from `MaterialShapes` behind the eyewear

@@ -171,6 +171,7 @@ fun GlassWidgetsApp(vm: GlassWidgetsViewModel) {
                     adaptive = adaptive,
                     onRequestPermissions = requestPermissions,
                     onOpenMedia = { tab = 1 },
+                    onOpenSettings = { tab = 2 },
                 )
                 1 -> MediaScreen(
                     vm = vm,
