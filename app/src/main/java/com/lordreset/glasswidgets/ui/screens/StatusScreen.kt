@@ -73,6 +73,7 @@ import com.lordreset.glasswidgets.data.MediaRepository
 import com.lordreset.glasswidgets.data.availabilityLabel
 import com.lordreset.glasswidgets.data.batteryLabel
 import com.lordreset.glasswidgets.data.capabilityLabel
+import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.hasMediaPermission
 import com.lordreset.glasswidgets.data.paddedSlots
 import com.lordreset.glasswidgets.data.statusLine
@@ -392,22 +393,17 @@ fun MediaTile(item: MediaItem?, modifier: Modifier = Modifier, onClick: () -> Un
             )
         }
         if (item?.isVideo == true) {
-            Box(
-                Modifier
+            Text(
+                formatDuration(item.durationMs),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.inverseOnSurface,
+                modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(6.dp)
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Filled.PlayArrow,
-                    contentDescription = "Video",
-                    tint = MaterialTheme.colorScheme.inverseOnSurface,
-                    modifier = Modifier.size(12.dp),
-                )
-            }
+                    .clip(ChipShape)
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            )
         }
     }
 }

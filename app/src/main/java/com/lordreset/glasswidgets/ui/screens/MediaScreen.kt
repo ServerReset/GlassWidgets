@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
@@ -36,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,7 +77,8 @@ fun MediaScreen(
     val glasses = status?.glassesMedia.orEmpty()
     val recent = status?.recentMedia.orEmpty()
     var selected by remember { mutableStateOf<MediaItem?>(null) }
-    var viewing by remember { mutableStateOf<MediaItem?>(null) }
+    var viewerList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var viewerIndex by remember { mutableIntStateOf(0) }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -133,12 +137,25 @@ fun MediaScreen(
             onDismiss = { selected = null },
             onOpen = {
                 selected = null
-                if (item.isVideo) context.startActivity(VideoPlayerActivity.intent(context, item)) else viewing = item
+                val section = if (glasses.any { it.uri == item.uri }) glasses else recent
+                val list = section.ifEmpty { listOf(item) }
+                val index = list.indexOfFirst { it.uri == item.uri }.coerceAtLeast(0)
+                if (item.isVideo) {
+                    context.startActivity(VideoPlayerActivity.intent(context, item))
+                } else {
+                    viewerList = list
+                    viewerIndex = index
+                }
             },
         )
     }
-    viewing?.let { item ->
-        MediaViewer(item = item, onDismiss = { viewing = null })
+    if (viewerList.isNotEmpty()) {
+        MediaViewer(
+            items = viewerList,
+            index = viewerIndex.coerceIn(0, viewerList.lastIndex),
+            onIndexChange = { viewerIndex = it },
+            onDismiss = { viewerList = emptyList() },
+        )
     }
 }
 
@@ -274,8 +291,9 @@ private fun shareMedia(context: Context, item: MediaItem) {
 }
 
 @Composable
-private fun MediaViewer(item: MediaItem, onDismiss: () -> Unit) {
+private fun MediaViewer(items: List<MediaItem>, index: Int, onIndexChange: (Int) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val item = items[index]
     val bitmap = rememberMediaThumbnail(item)
     Dialog(
         onDismissRequest = onDismiss,
@@ -304,7 +322,7 @@ private fun MediaViewer(item: MediaItem, onDismiss: () -> Unit) {
                     }
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        item.displayName,
+                        "${index + 1} of ${items.size} · ${item.displayName}",
                         style = MaterialTheme.typography.labelMedium,
                         color = Color.White.copy(alpha = 0.7f),
                         modifier = Modifier.weight(1f, fill = false),
@@ -312,13 +330,31 @@ private fun MediaViewer(item: MediaItem, onDismiss: () -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                OutlinedButton(
-                    onClick = { shareMedia(context, item) },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
+                Row(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Filled.Share, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Share")
+                    IconButton(enabled = index > 0, onClick = { onIndexChange(index - 1) }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            contentDescription = "Previous",
+                            tint = if (index > 0) Color.White else Color.White.copy(alpha = 0.3f),
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    OutlinedButton(onClick = { shareMedia(context, item) }) {
+                        Icon(Icons.Filled.Share, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Share")
+                    }
+                    Spacer(Modifier.weight(1f))
+                    IconButton(enabled = index < items.lastIndex, onClick = { onIndexChange(index + 1) }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "Next",
+                            tint = if (index < items.lastIndex) Color.White else Color.White.copy(alpha = 0.3f),
+                        )
+                    }
                 }
             }
         }
