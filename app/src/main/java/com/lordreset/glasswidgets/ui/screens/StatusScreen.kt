@@ -115,6 +115,8 @@ import com.lordreset.glasswidgets.data.statusSpeech
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
 import com.lordreset.glasswidgets.ui.components.LayoutMode
 import com.lordreset.glasswidgets.ui.components.PillTone
+import com.lordreset.glasswidgets.ui.components.SettingsGroup
+import com.lordreset.glasswidgets.ui.components.SettingsRow
 import com.lordreset.glasswidgets.ui.components.StatusPill
 import com.lordreset.glasswidgets.ui.theme.ChipShape
 import com.lordreset.glasswidgets.ui.theme.TileShape
@@ -417,42 +419,6 @@ private fun VoiceCard(status: GlassesStatus?) {
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        shape = TileShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        Column { content() }
-    }
-}
-
-@Composable
-private fun SettingsRow(
-    icon: ImageVector,
-    label: String,
-    showDivider: Boolean = true,
-    onClick: () -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickableSlot(onClick)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(18.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-    }
-    if (showDivider) {
-        HorizontalDivider(
-            Modifier.padding(start = 62.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        )
     }
 }
 

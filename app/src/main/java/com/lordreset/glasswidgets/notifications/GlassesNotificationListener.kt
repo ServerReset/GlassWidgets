@@ -32,18 +32,19 @@ object NotificationSpeechSettings {
 class GlassesNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName == packageName) return
-        if (!NotificationSpeechSettings.isEnabled(this)) return
         if (!sbn.isClearable) return
         if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val extras = sbn.notification.extras ?: return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty().trim()
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty().trim()
         if (title.isEmpty() && text.isEmpty()) return
-        val spoken = listOf(title, text).filter { it.isNotBlank() }.joinToString(". ")
-        if (!shouldSpeak(sbn.key, spoken)) return
         val app = runCatching {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(sbn.packageName, 0)).toString()
         }.getOrDefault("")
+        NotificationHistory.add(this, NotificationHistory.Entry(app, title, text, sbn.postTime))
+        if (!NotificationSpeechSettings.isEnabled(this)) return
+        val spoken = listOf(title, text).filter { it.isNotBlank() }.joinToString(". ")
+        if (!shouldSpeak(sbn.key, spoken)) return
         val phrase = listOf(app, spoken).filter { it.isNotBlank() }.joinToString(". ")
         android.util.Log.d("GlassesNotif", "speaking: $phrase")
         GlassesSpeaker.sayOnce(this, phrase)

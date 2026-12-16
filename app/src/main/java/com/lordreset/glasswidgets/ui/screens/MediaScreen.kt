@@ -1,8 +1,13 @@
 package com.lordreset.glasswidgets.ui.screens
 
+import android.app.Activity
 import android.content.Context
+import android.content.IntentSender
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import androidx.annotation.RequiresApi
+import android.provider.MediaStore
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
@@ -35,12 +41,16 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -62,7 +73,6 @@ import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.hasMediaPermission
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
 import com.lordreset.glasswidgets.ui.components.LayoutMode
-import com.lordreset.glasswidgets.ui.components.PageHeader
 import com.lordreset.glasswidgets.ui.theme.SmallTileShape
 import com.lordreset.glasswidgets.ui.theme.TileShape
 
@@ -79,6 +89,15 @@ fun MediaScreen(
     var selected by remember { mutableStateOf<MediaItem?>(null) }
     var viewerList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var viewerIndex by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val deleteLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            selected = null
+            vm.refresh(scope)
+        }
+    }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -94,10 +113,15 @@ fun MediaScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            PageHeader(
-                eyebrow = "Imports",
-                title = "Media",
-                subtitle = "Photos and videos from your glasses and phone.",
+            Text(
+                "Media",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "Photos and videos from your glasses and phone.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (!hasMediaPermission(context)) {
                 Card(
@@ -135,6 +159,17 @@ fun MediaScreen(
         MediaDetailSheet(
             item = item,
             onDismiss = { selected = null },
+            onDelete = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                {
+                    requestDelete(context, item) { sender ->
+                        deleteLauncher.launch(
+                            androidx.activity.result.IntentSenderRequest.Builder(sender).build(),
+                        )
+                    }
+                }
+            } else {
+                null
+            },
             onOpen = {
                 selected = null
                 val section = if (glasses.any { it.uri == item.uri }) glasses else recent
@@ -195,7 +230,7 @@ private fun MediaSection(title: String, items: List<MediaItem>, emptyText: Strin
 }
 
 @Composable
-private fun MediaDetailSheet(item: MediaItem, onDismiss: () -> Unit, onOpen: () -> Unit) {
+private fun MediaDetailSheet(item: MediaItem, onDismiss: () -> Unit, onDelete: (() -> Unit)?, onOpen: () -> Unit) {
     val context = LocalContext.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -241,6 +276,17 @@ private fun MediaDetailSheet(item: MediaItem, onDismiss: () -> Unit, onOpen: () 
                     Text("Share")
                 }
             }
+            if (onDelete != null) {
+                TextButton(onClick = onDelete) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Delete from device", color = MaterialTheme.colorScheme.error)
+                }
+            }
         }
     }
 }
@@ -279,6 +325,14 @@ private fun DetailRow(label: String, value: String) {
             modifier = Modifier.width(76.dp),
         )
         Text(value, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.R)
+private fun requestDelete(context: Context, item: MediaItem, launch: (IntentSender) -> Unit) {
+    runCatching {
+        val request = MediaStore.createDeleteRequest(context.contentResolver, listOf(Uri.parse(item.uri)))
+        launch(request.intentSender)
     }
 }
 
