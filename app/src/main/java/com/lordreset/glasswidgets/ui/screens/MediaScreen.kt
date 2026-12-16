@@ -373,19 +373,15 @@ private fun MediaViewer(items: List<MediaItem>, index: Int, onIndexChange: (Int)
                             .padding(24.dp)
                             .pointerInput(item.uri) {
                                 detectTransformGestures { _, pan, zoom, _ ->
-                                    scale = (scale * zoom).coerceIn(1f, 5f)
-                                    offset = if (scale <= 1f) Offset.Zero else offset + pan
+                                    scale = ZoomMath.nextScale(scale, zoom)
+                                    offset = ZoomMath.nextOffset(scale, offset, pan)
                                 }
                             }
                             .pointerInput(item.uri) {
                                 detectTapGestures(
                                     onDoubleTap = {
-                                        if (scale > 1f) {
-                                            scale = 1f
-                                            offset = Offset.Zero
-                                        } else {
-                                            scale = 2.5f
-                                        }
+                                        scale = ZoomMath.doubleTapTarget(scale)
+                                        if (scale == 1f) offset = Offset.Zero
                                     },
                                 )
                             }
