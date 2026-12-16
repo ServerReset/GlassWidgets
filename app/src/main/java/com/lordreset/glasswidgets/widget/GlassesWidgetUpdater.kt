@@ -74,14 +74,7 @@ object GlassesWidgetUpdater {
             // Nothing to show: say why instead of three empty boxes.
             views.setViewVisibility(R.id.widget_photo_row, View.GONE)
             views.setViewVisibility(R.id.widget_media_hint, View.VISIBLE)
-            views.setTextViewText(
-                R.id.widget_media_hint,
-                if (hasMediaPermission(context)) {
-                    "No imports yet. Photos and videos the glasses send appear here."
-                } else {
-                    "Allow media access in GlassWidgets to see imports."
-                },
-            )
+            views.setTextViewText(R.id.widget_media_hint, WidgetHints.mediaHintText(hasMediaPermission(context)))
         } else {
             views.setViewVisibility(R.id.widget_photo_row, View.VISIBLE)
             views.setViewVisibility(R.id.widget_media_hint, View.GONE)
