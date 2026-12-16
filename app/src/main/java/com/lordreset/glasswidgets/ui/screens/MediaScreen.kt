@@ -74,6 +74,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.lordreset.glasswidgets.GlassWidgetsViewModel
 import com.lordreset.glasswidgets.R
 import com.lordreset.glasswidgets.data.MediaItem
+import com.lordreset.glasswidgets.data.dateGroupLabel
 import com.lordreset.glasswidgets.data.formatAddedDate
 import com.lordreset.glasswidgets.data.formatBytes
 import com.lordreset.glasswidgets.data.formatDuration
@@ -245,13 +246,21 @@ private fun MediaSection(title: String, items: List<MediaItem>, emptyText: Strin
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                items.chunked(3).forEach { row ->
+                items.groupBy { dateGroupLabel(it.dateAddedEpochSec) }.forEach { (day, group) ->
+                    Text(
+                        day,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                    group.chunked(3).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { item ->
                             MediaTile(item = item, modifier = Modifier.weight(1f), onClick = { onOpen(item) })
                         }
                         repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
+                }
                 }
             }
         }

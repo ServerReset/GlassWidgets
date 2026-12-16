@@ -45,3 +45,20 @@ fun formatAddedDate(
     if (epochSeconds <= 0) return "–"
     return formatter.format(Instant.ofEpochSecond(epochSeconds).atZone(zone))
 }
+
+/** Heading for a gallery date group: Today, Yesterday or the date itself. */
+fun dateGroupLabel(
+    epochSeconds: Long,
+    nowEpochSeconds: Long = System.currentTimeMillis() / 1000,
+    zone: ZoneId = ZoneId.systemDefault(),
+    formatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US),
+): String {
+    if (epochSeconds <= 0) return "Earlier"
+    val day = Instant.ofEpochSecond(epochSeconds).atZone(zone).toLocalDate()
+    val today = Instant.ofEpochSecond(nowEpochSeconds).atZone(zone).toLocalDate()
+    return when (day) {
+        today -> "Today"
+        today.minusDays(1) -> "Yesterday"
+        else -> formatter.format(day)
+    }
+}
