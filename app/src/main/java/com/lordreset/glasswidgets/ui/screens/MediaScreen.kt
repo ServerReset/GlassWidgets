@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -87,12 +88,22 @@ fun MediaScreen(
     vm: GlassWidgetsViewModel,
     adaptive: AdaptiveState,
     onRequestPermissions: () -> Unit,
+    initialItemUri: String? = null,
+    onInitialItemConsumed: () -> Unit = {},
 ) {
     val status = vm.status
     val context = LocalContext.current
     val glasses = status?.glassesMedia.orEmpty()
     val recent = status?.recentMedia.orEmpty()
     var selected by remember { mutableStateOf<MediaItem?>(null) }
+    LaunchedEffect(initialItemUri, glasses, recent) {
+        if (initialItemUri == null) return@LaunchedEffect
+        val item = (glasses + recent).firstOrNull { it.uri == initialItemUri }
+        if (item != null) {
+            selected = item
+            onInitialItemConsumed()
+        }
+    }
     var viewerList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var viewerIndex by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()

@@ -88,6 +88,7 @@ fun GlassWidgetsApp(
     val adaptive = rememberAdaptiveState()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var showShortcuts by rememberSaveable { mutableStateOf(false) }
+    var pendingMediaUri by rememberSaveable { mutableStateOf<String?>(null) }
     val settings by vm.settings.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -192,7 +193,10 @@ fun GlassWidgetsApp(
                     vm = vm,
                     adaptive = adaptive,
                     onRequestPermissions = requestPermissions,
-                    onOpenMedia = { tab = 1 },
+                    onOpenMedia = { item ->
+                        pendingMediaUri = item?.uri
+                        tab = 1
+                    },
                     onOpenSettings = { tab = 2 },
                     frame = settings.frame,
                 )
@@ -200,6 +204,8 @@ fun GlassWidgetsApp(
                     vm = vm,
                     adaptive = adaptive,
                     onRequestPermissions = requestPermissions,
+                    initialItemUri = pendingMediaUri,
+                    onInitialItemConsumed = { pendingMediaUri = null },
                 )
                 else -> SettingsScreen(
                     vm = vm,

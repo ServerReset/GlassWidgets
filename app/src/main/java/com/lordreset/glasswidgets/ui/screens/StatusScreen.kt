@@ -131,7 +131,7 @@ fun StatusScreen(
     vm: GlassWidgetsViewModel,
     adaptive: AdaptiveState,
     onRequestPermissions: () -> Unit,
-    onOpenMedia: () -> Unit,
+    onOpenMedia: (MediaItem?) -> Unit,
     onOpenSettings: () -> Unit,
     frame: FrameChoice = FrameChoice.GENTLE_MONSTER,
 ) {
@@ -309,7 +309,7 @@ private fun ImportsCard(
     status: GlassesStatus?,
     permission: Boolean,
     onRequestPermissions: () -> Unit,
-    onOpenMedia: () -> Unit,
+    onOpenMedia: (MediaItem?) -> Unit,
 ) {
     val glasses = status?.glassesMedia.orEmpty()
     val strip = glasses.ifEmpty { status?.recentMedia.orEmpty() }
@@ -325,7 +325,7 @@ private fun ImportsCard(
                     modifier = Modifier.weight(1f),
                 )
                 if (strip.isNotEmpty()) {
-                    TextButton(onClick = onOpenMedia) { Text("View all") }
+                    TextButton(onClick = { onOpenMedia(null) }) { Text("View all") }
                 }
             }
             when {
@@ -353,7 +353,7 @@ private fun ImportsCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(strip, key = { it.uri }) { item ->
-                        MediaTile(item = item, modifier = Modifier.size(96.dp), onClick = onOpenMedia)
+                        MediaTile(item = item, modifier = Modifier.size(96.dp), onClick = { onOpenMedia(item) })
                     }
                 }
             }
