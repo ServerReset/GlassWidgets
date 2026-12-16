@@ -67,3 +67,20 @@ Lessons earned while building GlassWidgets (see the build-android-material3 skil
   Android, but `content call --uri content://media --method scan_file --arg <abs path>`
   indexes pushed files. `content query --projection` takes real column names
   (`_display_name`, not `display_name`).
+
+### December 16 session - companion look, real renders, verification
+
+- Shipped v1.1.9 to v1.1.16: companion-style home/settings/media, real glasses
+  renders from Google's own companion APK, notification history, media delete,
+  view zoom, Quick Settings tile, launcher shortcuts, widget picker preview.
+- End-to-end verified on the emulator before it broke: shortcut intents
+  (`-e shortcut_action media|gemini`), notification history recording a real
+  posted notification, media delete sheet, all accessibility audits (420dpi,
+  960dp font 1.3, light and dark).
+- The headless emulator in this VM is now unstable: modern system images abort
+  at startup (gfxstream/lavapipe init) regardless of -gpu mode, -feature
+  -Vulkan, -accel off or -wipe-data; only the very old ember19 image boots and
+  it cannot run the app (Dalvik era). Do not keep retrying - the AVD or the
+  emulator stack needs a real repair (reinstall emulator/system image).
+- Samsung companion (`com.samsung.wearable.armanager`) support is implemented
+  and only statically verified; it needs a Galaxy device.
