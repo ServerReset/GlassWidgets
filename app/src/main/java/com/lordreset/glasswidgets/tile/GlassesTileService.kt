@@ -8,17 +8,19 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.lordreset.glasswidgets.MainActivity
+import com.lordreset.glasswidgets.data.GlassesStatusCache
 import com.lordreset.glasswidgets.R
 
 /** Quick Settings tile: one tap from anywhere opens the glasses status. */
 class GlassesTileService : TileService() {
     override fun onStartListening() {
+        val snapshot = GlassesStatusCache.read(this)
         qsTile?.apply {
             label = "Glasses"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                subtitle = "Open status"
+                subtitle = GlassesStatusCache.tileSubtitle(snapshot)
             }
-            state = Tile.STATE_INACTIVE
+            state = if (snapshot?.connected == true) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
             icon = Icon.createWithResource(this@GlassesTileService, R.drawable.ic_glasses_hero)
             updateTile()
         }

@@ -1,0 +1,43 @@
+package com.lordreset.glasswidgets.data
+
+import android.content.Context
+
+/**
+ * The last real status read, cached for surfaces that cannot load the
+ * projected SDK themselves (the Quick Settings tile). Written by the widget
+ * updater after each successful read, never invented.
+ */
+object GlassesStatusCache {
+    private const val PREFS = "glasswidgets_status_cache"
+    private const val KEY_CONNECTED = "connected"
+    private const val KEY_BATTERY = "battery"
+    private const val KEY_UPDATED = "updated"
+
+    data class Snapshot(val connected: Boolean, val batteryLevel: Int?, val updatedAtEpochMs: Long)
+
+    fun save(context: Context, status: GlassesStatus) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_CONNECTED, status.connected)
+            .putInt(KEY_BATTERY, status.batteryLevel ?: -1)
+            .putLong(KEY_UPDATED, status.updatedAtEpochMs)
+            .apply()
+    }
+
+    /** The Quick Settings subtitle for a snapshot; pure so it can be unit tested. */
+    fun tileSubtitle(snapshot: Snapshot?): String = when {
+        snapshot == null -> "Open status"
+        snapshot.connected && snapshot.batteryLevel != null -> "${snapshot.batteryLevel}% · Connected"
+        snapshot.connected -> "Connected"
+        else -> "Not connected"
+    }
+
+    fun read(context: Context): Snapshot? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!prefs.contains(KEY_UPDATED)) return null
+        return Snapshot(
+            connected = prefs.getBoolean(KEY_CONNECTED, false),
+            batteryLevel = prefs.getInt(KEY_BATTERY, -1).takeIf { it >= 0 },
+            updatedAtEpochMs = prefs.getLong(KEY_UPDATED, 0L),
+        )
+    }
+}

@@ -14,6 +14,7 @@ import com.lordreset.glasswidgets.data.GlassesStatus
 import com.lordreset.glasswidgets.data.MediaRepository
 import com.lordreset.glasswidgets.data.ProjectedGlassesRepository
 import com.lordreset.glasswidgets.data.FrameChoice
+import com.lordreset.glasswidgets.data.GlassesStatusCache
 import com.lordreset.glasswidgets.data.SettingsStore
 import com.lordreset.glasswidgets.data.batteryLabel
 import com.lordreset.glasswidgets.data.hasMediaPermission
@@ -33,6 +34,7 @@ object GlassesWidgetUpdater {
         val ids = manager.getAppWidgetIds(ComponentName(context, GlassesStatusWidget::class.java))
         if (ids.isEmpty()) return
         val status = ProjectedGlassesRepository(context).load()
+        GlassesStatusCache.save(context, status)
         val views = buildViews(context, status)
         ids.forEach { manager.updateAppWidget(it, views) }
     }
