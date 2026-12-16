@@ -18,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Visibility
@@ -233,6 +234,16 @@ fun SettingsScreen(
                     trailing = {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
                     },
+                )
+            }
+
+            SettingsSectionTitle("Companion")
+            SettingsGroup {
+                SettingsRow(
+                    icon = Icons.Outlined.OpenInNew,
+                    label = "Open glasses app",
+                    showDivider = false,
+                    onClick = { vm.openGlassesApp(context) },
                 )
             }
 

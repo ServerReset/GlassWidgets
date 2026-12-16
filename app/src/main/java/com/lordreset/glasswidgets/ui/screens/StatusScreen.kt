@@ -211,7 +211,12 @@ fun StatusScreen(
     }
 
     if (showDiagnostics) {
-        DiagnosticsDialog(status = status, projectedServiceAvailable = vm.projectedServiceAvailable, onDismiss = { showDiagnostics = false })
+        DiagnosticsDialog(
+            status = status,
+            projectedServiceAvailable = vm.projectedServiceAvailable,
+            onDismiss = { showDiagnostics = false },
+            onRefresh = { vm.refresh(scope) },
+        )
     }
     if (showAbout) {
         AboutDialog(status = status, onDismiss = { showAbout = false })
@@ -446,10 +451,12 @@ private fun DiagnosticsDialog(
     status: GlassesStatus?,
     projectedServiceAvailable: Boolean,
     onDismiss: () -> Unit,
+    onRefresh: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onRefresh) { Text("Refresh") } },
         title = { Text("Diagnostics") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
