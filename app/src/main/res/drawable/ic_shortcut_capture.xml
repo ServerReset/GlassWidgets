@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Camera body with a viewfinder bump, a white lens ring and a flash dot. -->
+    <path
+        android:fillColor="#FF4285F4"
+        android:pathData="M8,4h8l1.5,3H20a2,2 0 0 1 2,2v9a2,2 0 0 1 -2,2H4a2,2 0 0 1 -2,-2V9a2,2 0 0 1 2,-2h2.5z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,13.5m-3.8,0a3.8,3.8 0 1 0 7.6,0a3.8,3.8 0 1 0 -7.6,0"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M17.8,8.6m-1,0a1,1 0 1 0 2,0a1,1 0 1 0 -2,0" />
+</vector>

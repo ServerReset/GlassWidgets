@@ -2,7 +2,7 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"
-        android:icon="@drawable/ic_glasses_hero"
+        android:icon="@drawable/ic_shortcut_capture"
         android:shortcutId="capture"
         android:shortcutLongLabel="@string/shortcut_capture_long"
         android:shortcutShortLabel="@string/shortcut_capture">
@@ -17,7 +17,7 @@
     </shortcut>
     <shortcut
         android:enabled="true"
-        android:icon="@drawable/ic_glasses_hero"
+        android:icon="@drawable/ic_shortcut_media"
         android:shortcutId="media"
         android:shortcutLongLabel="@string/shortcut_media_long"
         android:shortcutShortLabel="@string/shortcut_media">
@@ -32,7 +32,7 @@
     </shortcut>
     <shortcut
         android:enabled="true"
-        android:icon="@drawable/ic_glasses_hero"
+        android:icon="@drawable/ic_shortcut_gemini"
         android:shortcutId="gemini"
         android:shortcutLongLabel="@string/shortcut_gemini_long"
         android:shortcutShortLabel="@string/shortcut_gemini">
