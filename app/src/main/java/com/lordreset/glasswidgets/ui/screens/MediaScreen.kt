@@ -207,6 +207,18 @@ fun MediaScreen(
             index = viewerIndex.coerceIn(0, viewerList.lastIndex),
             onIndexChange = { viewerIndex = it },
             onDismiss = { viewerList = emptyList() },
+            onDelete = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                {
+                    val item = viewerList[viewerIndex.coerceIn(0, viewerList.lastIndex)]
+                    requestDelete(context, item) { sender ->
+                        deleteLauncher.launch(
+                            androidx.activity.result.IntentSenderRequest.Builder(sender).build(),
+                        )
+                    }
+                }
+            } else {
+                null
+            },
         )
     }
 }
@@ -362,7 +374,13 @@ private fun shareMedia(context: Context, item: MediaItem) {
 }
 
 @Composable
-private fun MediaViewer(items: List<MediaItem>, index: Int, onIndexChange: (Int) -> Unit, onDismiss: () -> Unit) {
+private fun MediaViewer(
+    items: List<MediaItem>,
+    index: Int,
+    onIndexChange: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    onDelete: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val item = items[index]
     val bitmap = rememberMediaThumbnail(item, sizePx = 1280)
@@ -441,6 +459,16 @@ private fun MediaViewer(items: List<MediaItem>, index: Int, onIndexChange: (Int)
                         Icon(Icons.Filled.Share, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text("Share")
+                    }
+                    if (onDelete != null) {
+                        Spacer(Modifier.width(8.dp))
+                        IconButton(onClick = onDelete) {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = "Delete",
+                                tint = Color.White.copy(alpha = 0.8f),
+                            )
+                        }
                     }
                     Spacer(Modifier.weight(1f))
                     IconButton(enabled = index < items.lastIndex, onClick = { onIndexChange(index + 1) }) {
