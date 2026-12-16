@@ -21,11 +21,13 @@ import com.lordreset.glasswidgets.ui.theme.resolveDark
 class MainActivity : ComponentActivity() {
     internal var shortcutHandler: ((KeyEvent) -> Boolean)? = null
     private var shortcutAction by mutableStateOf<String?>(null)
+    private var shortcutMediaUri by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         shortcutAction = intent?.getStringExtra(EXTRA_SHORTCUT)
+        shortcutMediaUri = intent?.getStringExtra(EXTRA_MEDIA_URI)
         setContent {
             val vm: GlassWidgetsViewModel = viewModel()
             val settings by vm.settings.collectAsStateWithLifecycle()
@@ -41,7 +43,11 @@ class MainActivity : ComponentActivity() {
                 GlassWidgetsApp(
                     vm = vm,
                     shortcutAction = shortcutAction,
-                    onShortcutConsumed = { shortcutAction = null },
+                    shortcutMediaUri = shortcutMediaUri,
+                    onShortcutConsumed = {
+                        shortcutAction = null
+                        shortcutMediaUri = null
+                    },
                 )
             }
         }
@@ -50,6 +56,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         shortcutAction = intent.getStringExtra(EXTRA_SHORTCUT)
+        shortcutMediaUri = intent.getStringExtra(EXTRA_MEDIA_URI)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean =
@@ -57,5 +64,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_SHORTCUT = "shortcut_action"
+        const val EXTRA_MEDIA_URI = "shortcut_media_uri"
     }
 }

@@ -93,6 +93,9 @@ object GlassesWidgetUpdater {
             } else {
                 views.setImageViewResource(imageId, R.drawable.widget_photo_placeholder)
             }
+            if (item != null) {
+                views.setOnClickPendingIntent(imageId, mediaPending(context, item.uri, index + 10))
+            }
             views.setViewVisibility(badgeId, if (item?.isVideo == true) View.VISIBLE else View.GONE)
             views.setContentDescription(
                 imageId,
@@ -117,6 +120,17 @@ object GlassesWidgetUpdater {
             context,
             0,
             Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    /** Opens the app on one specific import (thumbnail tap in the widget). */
+    private fun mediaPending(context: Context, uri: String, requestCode: Int): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            requestCode,
+            Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_SHORTCUT, "media")
+                .putExtra(MainActivity.EXTRA_MEDIA_URI, uri),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 

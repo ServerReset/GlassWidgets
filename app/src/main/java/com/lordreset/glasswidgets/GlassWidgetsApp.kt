@@ -83,6 +83,7 @@ private val destinations = listOf(
 fun GlassWidgetsApp(
     vm: GlassWidgetsViewModel,
     shortcutAction: String? = null,
+    shortcutMediaUri: String? = null,
     onShortcutConsumed: () -> Unit = {},
 ) {
     val adaptive = rememberAdaptiveState()
@@ -131,6 +132,7 @@ fun GlassWidgetsApp(
                 onShortcutConsumed()
             }
             "media" -> {
+                pendingMediaUri = shortcutMediaUri
                 tab = 1
                 onShortcutConsumed()
             }
