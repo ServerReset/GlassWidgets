@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Notifications
@@ -41,6 +42,7 @@ import com.lordreset.glasswidgets.GlassWidgetsViewModel
 import com.lordreset.glasswidgets.data.AppSettings
 import com.lordreset.glasswidgets.data.FontChoice
 import com.lordreset.glasswidgets.data.ThemeMode
+import com.lordreset.glasswidgets.audio.GlassesSpeaker
 import com.lordreset.glasswidgets.notifications.NotificationHistory
 import com.lordreset.glasswidgets.notifications.NotificationSpeechSettings
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
@@ -248,7 +250,11 @@ fun SettingsScreen(
                         )
                     } else {
                         history.forEach { entry ->
-                            Column {
+                            Column(
+                                Modifier.clickable(onClickLabel = "Speak") {
+                                    GlassesSpeaker.sayOnce(context, "${entry.app}. ${entry.summary}")
+                                },
+                            ) {
                                 Text(
                                     entry.app.ifBlank { "Notification" },
                                     style = MaterialTheme.typography.labelMedium,
