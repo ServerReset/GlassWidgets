@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
@@ -39,6 +40,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -55,6 +57,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,6 +108,7 @@ fun MediaScreen(
             onInitialItemConsumed()
         }
     }
+    var query by rememberSaveable { mutableStateOf("") }
     var viewerList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var viewerIndex by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -141,6 +145,23 @@ fun MediaScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (hasMediaPermission(context)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Search imports") },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                )
+            }
             if (!hasMediaPermission(context)) {
                 Card(
                     shape = TileShape,
@@ -157,16 +178,19 @@ fun MediaScreen(
                     }
                 }
             } else {
+                val matches = { list: List<MediaItem> ->
+                    if (query.isBlank()) list else list.filter { it.displayName.contains(query, ignoreCase = true) }
+                }
                 MediaSection(
                     title = "From the glasses",
-                    items = glasses,
-                    emptyText = "Nothing yet. Photos and videos the glasses send land in your gallery and appear here.",
+                    items = matches(glasses),
+                    emptyText = if (query.isBlank()) "Nothing yet. Photos and videos the glasses send land in your gallery and appear here." else "No glasses imports match \"$query\".",
                     onOpen = { selected = it },
                 )
                 MediaSection(
                     title = "Recent imports",
-                    items = recent,
-                    emptyText = "No photos or videos in your gallery yet.",
+                    items = matches(recent),
+                    emptyText = if (query.isBlank()) "No photos or videos in your gallery yet." else "No imports match \"$query\".",
                     onOpen = { selected = it },
                 )
             }
