@@ -294,7 +294,7 @@ private fun shareMedia(context: Context, item: MediaItem) {
 private fun MediaViewer(items: List<MediaItem>, index: Int, onIndexChange: (Int) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val item = items[index]
-    val bitmap = rememberMediaThumbnail(item)
+    val bitmap = rememberMediaThumbnail(item, sizePx = 1280)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),

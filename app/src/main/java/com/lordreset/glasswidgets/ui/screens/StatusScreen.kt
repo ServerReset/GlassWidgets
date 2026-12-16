@@ -412,14 +412,14 @@ private fun Modifier.clickableSlot(onClick: () -> Unit): Modifier =
     this.clickable(onClickLabel = "Open", role = Role.Button, onClick = onClick)
 
 @Composable
-fun rememberMediaThumbnail(item: MediaItem?): Bitmap? {
+fun rememberMediaThumbnail(item: MediaItem?, sizePx: Int = 256): Bitmap? {
     val context = LocalContext.current
-    var bitmap by remember(item?.uri) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(item?.uri) {
+    var bitmap by remember(item?.uri, sizePx) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(item?.uri, sizePx) {
         bitmap = if (item == null) {
             null
         } else {
-            withContext(Dispatchers.IO) { MediaRepository(context).thumbnail(Uri.parse(item.uri), 256) }
+            withContext(Dispatchers.IO) { MediaRepository(context).thumbnail(Uri.parse(item.uri), sizePx) }
         }
     }
     return bitmap

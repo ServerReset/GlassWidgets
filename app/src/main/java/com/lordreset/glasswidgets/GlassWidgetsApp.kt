@@ -67,6 +67,8 @@ import com.lordreset.glasswidgets.ui.screens.MediaScreen
 import com.lordreset.glasswidgets.ui.screens.SettingsScreen
 import com.lordreset.glasswidgets.ui.screens.ShortcutsDialog
 import com.lordreset.glasswidgets.ui.screens.StatusScreen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 private data class Destination(val label: String, val icon: ImageVector)
@@ -124,7 +126,14 @@ fun GlassWidgetsApp(vm: GlassWidgetsViewModel) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(tab) { if (tab == 0) vm.refresh(scope) }
+    LaunchedEffect(tab) {
+        if (tab != 0) return@LaunchedEffect
+        vm.refresh(scope)
+        while (isActive) {
+            delay(30_000)
+            vm.refresh(scope)
+        }
+    }
 
     LaunchedEffect(vm.message) {
         val message = vm.message
