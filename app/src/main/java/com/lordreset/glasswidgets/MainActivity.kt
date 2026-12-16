@@ -1,5 +1,6 @@
 package com.lordreset.glasswidgets
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -7,6 +8,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -17,10 +20,12 @@ import com.lordreset.glasswidgets.ui.theme.resolveDark
 
 class MainActivity : ComponentActivity() {
     internal var shortcutHandler: ((KeyEvent) -> Boolean)? = null
+    private var shortcutAction by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        shortcutAction = intent?.getStringExtra(EXTRA_SHORTCUT)
         setContent {
             val vm: GlassWidgetsViewModel = viewModel()
             val settings by vm.settings.collectAsStateWithLifecycle()
@@ -33,11 +38,24 @@ class MainActivity : ComponentActivity() {
                         isAppearanceLightNavigationBars = !dark
                     }
                 }
-                GlassWidgetsApp(vm)
+                GlassWidgetsApp(
+                    vm = vm,
+                    shortcutAction = shortcutAction,
+                    onShortcutConsumed = { shortcutAction = null },
+                )
             }
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        shortcutAction = intent.getStringExtra(EXTRA_SHORTCUT)
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean =
         (shortcutHandler?.invoke(event) ?: false) || super.onKeyDown(keyCode, event)
+
+    companion object {
+        const val EXTRA_SHORTCUT = "shortcut_action"
+    }
 }

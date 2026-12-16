@@ -2,4 +2,10 @@
 <resources>
     <string name="app_name">GlassWidgets</string>
     <string name="widget_description">Glasses battery, recent imports and core settings</string>
+    <string name="shortcut_capture">Capture photo</string>
+    <string name="shortcut_capture_long">Take a photo with the glasses</string>
+    <string name="shortcut_media">Media</string>
+    <string name="shortcut_media_long">Photos and videos from the glasses</string>
+    <string name="shortcut_gemini">Ask Gemini</string>
+    <string name="shortcut_gemini_long">Hand a question to Gemini</string>
 </resources>

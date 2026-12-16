@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_glasses_hero"
+        android:shortcutId="capture"
+        android:shortcutLongLabel="@string/shortcut_capture_long"
+        android:shortcutShortLabel="@string/shortcut_capture">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.lordreset.glasswidgets.MainActivity"
+            android:targetPackage="com.lordreset.glasswidgets">
+            <extra
+                android:name="shortcut_action"
+                android:value="capture" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_glasses_hero"
+        android:shortcutId="media"
+        android:shortcutLongLabel="@string/shortcut_media_long"
+        android:shortcutShortLabel="@string/shortcut_media">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.lordreset.glasswidgets.MainActivity"
+            android:targetPackage="com.lordreset.glasswidgets">
+            <extra
+                android:name="shortcut_action"
+                android:value="media" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_glasses_hero"
+        android:shortcutId="gemini"
+        android:shortcutLongLabel="@string/shortcut_gemini_long"
+        android:shortcutShortLabel="@string/shortcut_gemini">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.lordreset.glasswidgets.MainActivity"
+            android:targetPackage="com.lordreset.glasswidgets">
+            <extra
+                android:name="shortcut_action"
+                android:value="gemini" />
+        </intent>
+    </shortcut>
+</shortcuts>

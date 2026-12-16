@@ -80,7 +80,11 @@ private val destinations = listOf(
 )
 
 @Composable
-fun GlassWidgetsApp(vm: GlassWidgetsViewModel) {
+fun GlassWidgetsApp(
+    vm: GlassWidgetsViewModel,
+    shortcutAction: String? = null,
+    onShortcutConsumed: () -> Unit = {},
+) {
     val adaptive = rememberAdaptiveState()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var showShortcuts by rememberSaveable { mutableStateOf(false) }
@@ -118,6 +122,24 @@ fun GlassWidgetsApp(vm: GlassWidgetsViewModel) {
     LaunchedEffect(Unit) { requestPermissions() }
 
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(shortcutAction) {
+        when (shortcutAction) {
+            "capture" -> {
+                vm.captureFromGlasses(scope, lifecycleOwner)
+                onShortcutConsumed()
+            }
+            "media" -> {
+                tab = 1
+                onShortcutConsumed()
+            }
+            "gemini" -> {
+                vm.askGemini(context, null)
+                onShortcutConsumed()
+            }
+        }
+    }
+
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) vm.refresh(scope)
