@@ -58,17 +58,30 @@ class GlassWidgetsViewModel(application: Application) : AndroidViewModel(applica
         return manager.requestPinAppWidget(ComponentName(app, GlassesStatusWidget::class.java), null, null)
     }
 
-    /** Opens Google's real glasses companion app, where the eyewear settings live. */
-    fun openGlassesApp(context: Context): Boolean = runCatching {
-        context.startActivity(
-            Intent(Intent.ACTION_MAIN)
-                .addCategory(Intent.CATEGORY_LAUNCHER)
-                .setPackage(COMPANION_PACKAGE),
-        )
-        true
-    }.getOrElse {
-        message = "The glasses companion app isn't available on this phone"
-        false
+    /**
+     * Opens the real glasses companion app, where the eyewear settings live.
+     * Google's companion ships on Pixel, Samsung's "Glasses" app on Galaxy.
+     */
+    fun openGlassesApp(context: Context): Boolean {
+        val pm = context.packageManager
+        val companion = COMPANION_PACKAGES.firstOrNull { pkg ->
+            runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
+        }
+        if (companion == null) {
+            message = "The glasses companion app isn't available on this phone"
+            return false
+        }
+        return runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_LAUNCHER)
+                    .setPackage(companion),
+            )
+            true
+        }.getOrElse {
+            message = "The glasses companion app isn't available on this phone"
+            false
+        }
     }
 
     /** Captures one photo from the glasses camera into DCIM/Glasses. */
@@ -104,6 +117,10 @@ class GlassWidgetsViewModel(application: Application) : AndroidViewModel(applica
     }
 
     private companion object {
-        const val COMPANION_PACKAGE = "com.google.android.glasses.companion"
+        /** Google's companion on Pixel, Samsung's "Glasses" app on Galaxy. */
+        val COMPANION_PACKAGES = listOf(
+            "com.google.android.glasses.companion",
+            "com.samsung.wearable.armanager",
+        )
     }
 }

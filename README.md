@@ -22,8 +22,10 @@ Everything comes from real sources on the phone:
 - **Intelligence**: Ask Gemini hands the request to the Gemini app
   (`com.google.android.apps.bard`) - the eyewear itself has no assistant API.
 - **Video**: imported videos play in-app.
-- **Core settings**: eyewear settings are owned by Google's companion app, so the app
-  links straight into it instead of pretending to toggle hardware.
+- **Core settings**: eyewear settings are owned by the companion app, so the app
+  links straight into it instead of pretending to toggle hardware. It finds whichever
+  companion is installed: Google's `com.google.android.glasses.companion` on Pixel or
+  Samsung's "Glasses" app (`com.samsung.wearable.armanager`) on Galaxy.
 
 ## Design
 

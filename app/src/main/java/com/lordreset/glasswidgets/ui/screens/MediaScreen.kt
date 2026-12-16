@@ -142,7 +142,7 @@ fun MediaScreen(
                 MediaSection(
                     title = "From the glasses",
                     items = glasses,
-                    emptyText = "Nothing yet. Photos and videos the glasses send land in DCIM/Glasses.",
+                    emptyText = "Nothing yet. Photos and videos the glasses send land in your gallery and appear here.",
                     onOpen = { selected = it },
                 )
                 MediaSection(
