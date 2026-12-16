@@ -5,32 +5,43 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
-import android.widget.MediaController
 import android.widget.VideoView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,14 +92,19 @@ class VideoPlayerActivity : ComponentActivity() {
 private fun VideoPlayerScreen(uri: String, name: String, onClose: () -> Unit) {
     val context = LocalContext.current
     var error by remember { mutableStateOf<String?>(null) }
-    val videoView = remember {
-        VideoView(context).apply {
-            setMediaController(MediaController(context).also { it.setAnchorView(this) })
-        }
-    }
+    val videoView = remember { VideoView(context) }
+    var showControls by remember { mutableStateOf(true) }
+    var positionMs by remember { mutableIntStateOf(0) }
+    var durationMs by remember { mutableIntStateOf(0) }
+    var playing by remember { mutableStateOf(false) }
+    var scrubbing by remember { mutableStateOf(false) }
+    var scrubPosition by remember { mutableFloatStateOf(0f) }
     DisposableEffect(uri) {
         videoView.setVideoURI(Uri.parse(uri))
-        videoView.setOnPreparedListener { it.start() }
+        videoView.setOnPreparedListener {
+            it.start()
+            durationMs = videoView.duration.coerceAtLeast(0)
+        }
         videoView.setOnErrorListener { _, what, extra ->
             error = "Playback failed ($what/$extra)"
             true
@@ -97,16 +113,32 @@ private fun VideoPlayerScreen(uri: String, name: String, onClose: () -> Unit) {
     }
     LaunchedEffect(uri) {
         while (true) {
-            delay(1_000)
+            delay(500)
+            playing = videoView.isPlaying
+            if (durationMs <= 0) durationMs = videoView.duration.coerceAtLeast(0)
+            if (!scrubbing) positionMs = videoView.currentPosition
             if (videoView.isPlaying) {
                 Log.d("GlassVideo", "position=${videoView.currentPosition} duration=${videoView.duration}")
             }
         }
     }
+    // Controls fade out while playing, stay while paused.
+    LaunchedEffect(showControls, playing) {
+        if (showControls && playing) {
+            delay(4_000)
+            showControls = false
+        }
+    }
 
     Surface(Modifier.fillMaxSize(), color = Color.Black) {
         Box(Modifier.fillMaxSize()) {
-            AndroidView(factory = { videoView }, modifier = Modifier.fillMaxSize().padding(top = 56.dp))
+            AndroidView(
+                factory = { videoView },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 56.dp)
+                    .pointerInput(Unit) { detectTapGestures { showControls = !showControls } },
+            )
             Row(
                 Modifier.align(Alignment.TopStart).statusBarsPadding().padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -122,9 +154,67 @@ private fun VideoPlayerScreen(uri: String, name: String, onClose: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (showControls) {
+                Column(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    Slider(
+                        value = if (scrubbing) scrubPosition else positionMs.toFloat(),
+                        onValueChange = {
+                            scrubbing = true
+                            scrubPosition = it
+                        },
+                        onValueChangeFinished = {
+                            videoView.seekTo(scrubPosition.toInt())
+                            positionMs = scrubPosition.toInt()
+                            scrubbing = false
+                        },
+                        valueRange = 0f..(if (durationMs > 0) durationMs.toFloat() else 1f),
+                        colors = SliderDefaults.colors(
+                            thumbColor = MaterialTheme.colorScheme.primary,
+                            activeTrackColor = MaterialTheme.colorScheme.primary,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.3f),
+                        ),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = {
+                                if (playing) {
+                                    videoView.pause()
+                                } else {
+                                    if (durationMs > 0 && positionMs >= durationMs - 500) videoView.seekTo(0)
+                                    videoView.start()
+                                }
+                                showControls = true
+                            },
+                        ) {
+                            Icon(
+                                if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = if (playing) "Pause" else "Play",
+                                tint = Color.White,
+                            )
+                        }
+                        Text(
+                            "${formatTime(positionMs)} / ${formatTime(durationMs)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White.copy(alpha = 0.8f),
+                        )
+                    }
+                }
+            }
             error?.let { message ->
                 Text(message, color = Color.White, modifier = Modifier.align(Alignment.Center).padding(24.dp))
             }
         }
     }
+}
+
+private fun formatTime(ms: Int): String {
+    val totalSeconds = ms.coerceAtLeast(0) / 1000
+    return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }
