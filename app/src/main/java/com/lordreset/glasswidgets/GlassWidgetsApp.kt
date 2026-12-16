@@ -194,6 +194,7 @@ fun GlassWidgetsApp(
                     onRequestPermissions = requestPermissions,
                     onOpenMedia = { tab = 1 },
                     onOpenSettings = { tab = 2 },
+                    frame = settings.frame,
                 )
                 1 -> MediaScreen(
                     vm = vm,

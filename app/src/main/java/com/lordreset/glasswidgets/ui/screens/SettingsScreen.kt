@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +42,7 @@ import com.lordreset.glasswidgets.BuildConfig
 import com.lordreset.glasswidgets.GlassWidgetsViewModel
 import com.lordreset.glasswidgets.data.AppSettings
 import com.lordreset.glasswidgets.data.FontChoice
+import com.lordreset.glasswidgets.data.FrameChoice
 import com.lordreset.glasswidgets.data.ThemeMode
 import com.lordreset.glasswidgets.audio.GlassesSpeaker
 import com.lordreset.glasswidgets.notifications.NotificationHistory
@@ -185,6 +187,36 @@ fun SettingsScreen(
                     }
                     Text(
                         "Atkinson Hyperlegible (Braille Institute) is designed for low vision; the system font scales with your device setting either way.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            SettingsSectionTitle("Frame")
+            SettingsGroup {
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.padding(end = 18.dp))
+                        Text("Eyewear shown", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    }
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        val options = listOf(
+                            FrameChoice.GENTLE_MONSTER to "Gentle Monster",
+                            FrameChoice.WARBY_PARKER to "Warby Parker",
+                            FrameChoice.GENERIC to "Generic",
+                        )
+                        options.forEachIndexed { index, (choice, label) ->
+                            SegmentedButton(
+                                selected = settings.frame == choice,
+                                onClick = { vm.updateSettings { it.copy(frame = choice) } },
+                                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                                label = { Text(label) },
+                            )
+                        }
+                    }
+                    Text(
+                        "The renders come from Google's own glasses app, so the picture matches the real eyewear.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

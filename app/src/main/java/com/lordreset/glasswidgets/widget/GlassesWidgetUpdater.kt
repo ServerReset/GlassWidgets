@@ -14,6 +14,7 @@ import com.lordreset.glasswidgets.data.GlassesStatus
 import com.lordreset.glasswidgets.data.MediaRepository
 import com.lordreset.glasswidgets.data.ProjectedGlassesRepository
 import com.lordreset.glasswidgets.data.batteryLabel
+import com.lordreset.glasswidgets.data.hasMediaPermission
 import com.lordreset.glasswidgets.data.statusLine
 import java.text.DateFormat
 import java.util.Date
@@ -55,6 +56,22 @@ object GlassesWidgetUpdater {
         val repository = MediaRepository(context)
         // Prefer the glasses' own imports in the strip; fall back to the newest media overall.
         val strip = status.glassesMedia.ifEmpty { status.recentMedia }
+        if (strip.isEmpty()) {
+            // Nothing to show: say why instead of three empty boxes.
+            views.setViewVisibility(R.id.widget_photo_row, View.GONE)
+            views.setViewVisibility(R.id.widget_media_hint, View.VISIBLE)
+            views.setTextViewText(
+                R.id.widget_media_hint,
+                if (hasMediaPermission(context)) {
+                    "No imports yet. Photos and videos the glasses send appear here."
+                } else {
+                    "Allow media access in GlassWidgets to see imports."
+                },
+            )
+        } else {
+            views.setViewVisibility(R.id.widget_photo_row, View.VISIBLE)
+            views.setViewVisibility(R.id.widget_media_hint, View.GONE)
+        }
         slots.forEachIndexed { index, (imageId, badgeId) ->
             val item = strip.getOrNull(index)
             val bitmap = item?.let { repository.thumbnail(Uri.parse(it.uri), THUMBNAIL_PX) }

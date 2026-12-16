@@ -8,10 +8,14 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 enum class FontChoice { SYSTEM, ATKINSON }
 
+/** Which real eyewear render to show (matching the user's frame). */
+enum class FrameChoice { GENTLE_MONSTER, WARBY_PARKER, GENERIC }
+
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     val font: FontChoice = FontChoice.SYSTEM,
+    val frame: FrameChoice = FrameChoice.GENTLE_MONSTER,
 )
 
 /** SharedPreferences-backed app appearance settings; the single source of truth is a StateFlow. */
@@ -27,6 +31,7 @@ class SettingsStore(context: Context) {
             .putString(KEY_THEME, next.themeMode.name)
             .putBoolean(KEY_DYNAMIC, next.dynamicColor)
             .putString(KEY_FONT, next.font.name)
+            .putString(KEY_FRAME, next.frame.name)
             .apply()
     }
 
@@ -34,6 +39,7 @@ class SettingsStore(context: Context) {
         themeMode = prefs.getString(KEY_THEME, null)?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
         dynamicColor = prefs.getBoolean(KEY_DYNAMIC, true),
         font = prefs.getString(KEY_FONT, null)?.let { runCatching { FontChoice.valueOf(it) }.getOrNull() } ?: FontChoice.SYSTEM,
+        frame = prefs.getString(KEY_FRAME, null)?.let { runCatching { FrameChoice.valueOf(it) }.getOrNull() } ?: FrameChoice.GENTLE_MONSTER,
     )
 
     private companion object {
@@ -41,5 +47,6 @@ class SettingsStore(context: Context) {
         const val KEY_THEME = "theme"
         const val KEY_DYNAMIC = "dynamic_color"
         const val KEY_FONT = "font"
+        const val KEY_FRAME = "frame"
     }
 }

@@ -73,7 +73,20 @@
         android:textColor="#B3FFFFFF"
         android:textSize="11sp" />
 
+    <TextView
+        android:id="@+id/widget_media_hint"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:text="No imports yet"
+        android:textColor="#80FFFFFF"
+        android:textSize="11sp"
+        android:visibility="gone" />
+
     <LinearLayout
+        android:id="@+id/widget_photo_row"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="10dp"
