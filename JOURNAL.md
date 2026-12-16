@@ -77,10 +77,12 @@ Lessons earned while building GlassWidgets (see the build-android-material3 skil
   (`-e shortcut_action media|gemini`), notification history recording a real
   posted notification, media delete sheet, all accessibility audits (420dpi,
   960dp font 1.3, light and dark).
-- The headless emulator in this VM is now unstable: modern system images abort
-  at startup (gfxstream/lavapipe init) regardless of -gpu mode, -feature
-  -Vulkan, -accel off or -wipe-data; only the very old ember19 image boots and
-  it cannot run the app (Dalvik era). Do not keep retrying - the AVD or the
-  emulator stack needs a real repair (reinstall emulator/system image).
+- Headless emulator repair: the SDK had TWO emulator installs - `emulator`
+  (37.2.13, Oct) and `emulator-2` (37.3.10, Dec). The old one aborts or
+  segfaults at startup on every modern image (gfxstream/lavapipe init), while
+  37.3.10 boots Bloo17 fine. Fixed by swapping them: the working install now
+  lives at `~/Android/Sdk/emulator` (old one kept as
+  `emulator-37.2.13.broken`). If emulator startup crashes again, check
+  `emulator -version` first.
 - Samsung companion (`com.samsung.wearable.armanager`) support is implemented
   and only statically verified; it needs a Galaxy device.
