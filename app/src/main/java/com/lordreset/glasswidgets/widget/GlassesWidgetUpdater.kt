@@ -17,6 +17,7 @@ import com.lordreset.glasswidgets.data.FrameChoice
 import com.lordreset.glasswidgets.data.GlassesStatusCache
 import com.lordreset.glasswidgets.data.SettingsStore
 import com.lordreset.glasswidgets.data.batteryLabel
+import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.hasMediaPermission
 import com.lordreset.glasswidgets.data.statusLine
 import java.text.DateFormat
@@ -96,7 +97,12 @@ object GlassesWidgetUpdater {
             if (item != null) {
                 views.setOnClickPendingIntent(imageId, mediaPending(context, item.uri, index + 10))
             }
-            views.setViewVisibility(badgeId, if (item?.isVideo == true) View.VISIBLE else View.GONE)
+            if (item?.isVideo == true) {
+                views.setTextViewText(badgeId, formatDuration(item.durationMs))
+                views.setViewVisibility(badgeId, View.VISIBLE)
+            } else {
+                views.setViewVisibility(badgeId, View.GONE)
+            }
             views.setContentDescription(
                 imageId,
                 when {
