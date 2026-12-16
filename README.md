@@ -25,6 +25,14 @@ Everything comes from real sources on the phone:
 - **Core settings**: eyewear settings are owned by Google's companion app, so the app
   links straight into it instead of pretending to toggle hardware.
 
+## Design
+
+Material 3 Expressive throughout: `MaterialExpressiveTheme` with `MotionScheme.expressive()`,
+a wavy battery indicator (`LinearWavyProgressIndicator`), the expressive `LoadingIndicator`
+while refreshing, a slowly rotating shape motif from `MaterialShapes` behind the eyewear
+hero, cookie-shaped battery badge and media tiles, and a `SplitButtonLayout` for widget
+actions. All icons are Google Material icons.
+
 ## Screens
 
 | Status | Media | Widget |
