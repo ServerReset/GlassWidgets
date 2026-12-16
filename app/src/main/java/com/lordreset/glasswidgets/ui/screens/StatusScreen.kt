@@ -388,6 +388,16 @@ private fun VoiceCard(status: GlassesStatus?) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            val audioDevices = status?.audioDeviceNames.orEmpty()
+            Text(
+                if (audioDevices.isEmpty()) {
+                    "Using this phone\'s speaker and microphone."
+                } else {
+                    "Audio · ${audioDevices.joinToString(" · ")}"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     enabled = listening || speech.isAvailable(),
