@@ -25,23 +25,39 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -60,6 +76,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.lordreset.glasswidgets.GlassWidgetsViewModel
@@ -130,7 +147,7 @@ fun StatusScreen(
                 onOpenMedia = onOpenMedia,
             )
             GlassesCard(status = status, vm = vm, onOpenGlassesApp = { vm.openGlassesApp(context) })
-            WidgetCard(onAddWidget = { vm.requestStatusWidget() })
+            WidgetCard(onAddWidget = { vm.requestStatusWidget() }, onRefresh = { vm.refresh(scope) })
         }
     }
 }
@@ -148,20 +165,43 @@ private fun BatteryCard(status: GlassesStatus?, refreshing: Boolean, onRefresh: 
         colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(
-                painterResource(R.drawable.ic_glasses_hero),
-                contentDescription = "Eyewear illustration",
-                modifier = Modifier.fillMaxWidth().height(96.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
+            Box(Modifier.fillMaxWidth().height(112.dp), contentAlignment = Alignment.Center) {
+                val morphTransition = rememberInfiniteTransition(label = "heroMorph")
+                val morphRotation by morphTransition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 360f,
+                    animationSpec = infiniteRepeatable(tween(24_000, easing = LinearEasing)),
+                    label = "heroMorphProgress",
+                )
+                val shapeColor = MaterialTheme.colorScheme.primaryContainer
+                Box(
+                    Modifier
+                        .size(104.dp)
+                        .graphicsLayer { rotationZ = morphRotation }
+                        .background(shapeColor, MaterialShapes.Cookie9Sided.toShape()),
+                )
+                Icon(
+                    painterResource(R.drawable.ic_glasses_hero),
+                    contentDescription = "Eyewear illustration",
+                    modifier = Modifier.width(200.dp).height(88.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Battery", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        batteryLabel(status?.batteryLevel, status?.charging),
-                        style = MaterialTheme.typography.displayMedium,
-                        fontWeight = FontWeight.Black,
-                    )
+                    Surface(
+                        shape = MaterialShapes.Cookie9Sided.toShape(),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ) {
+                        Text(
+                            batteryLabel(status?.batteryLevel, status?.charging),
+                            style = MaterialTheme.typography.displayMedium,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                        )
+                    }
                 }
                 StatusPill(
                     text = availabilityLabel(status?.availability ?: GlassesAvailability.DISCONNECTED),
@@ -171,9 +211,11 @@ private fun BatteryCard(status: GlassesStatus?, refreshing: Boolean, onRefresh: 
                     },
                 )
             }
-            LinearProgressIndicator(
+            LinearWavyProgressIndicator(
                 progress = { (status?.batteryLevel ?: 0) / 100f },
-                modifier = Modifier.fillMaxWidth().height(10.dp).clip(ChipShape),
+                modifier = Modifier.fillMaxWidth().height(12.dp),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
             )
             Text(
                 statusLine(status?.availability ?: GlassesAvailability.DISCONNECTED, status?.deviceName),
@@ -182,7 +224,7 @@ private fun BatteryCard(status: GlassesStatus?, refreshing: Boolean, onRefresh: 
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (refreshing) {
-                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    LoadingIndicator(Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                 }
                 Text(
@@ -345,7 +387,8 @@ private fun GlassesCard(status: GlassesStatus?, vm: GlassWidgetsViewModel, onOpe
 }
 
 @Composable
-private fun WidgetCard(onAddWidget: () -> Unit) {
+private fun WidgetCard(onAddWidget: () -> Unit, onRefresh: () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
     Card(
         shape = TileShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -357,10 +400,34 @@ private fun WidgetCard(onAddWidget: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(onClick = onAddWidget) {
-                Icon(Icons.Filled.Widgets, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Add status widget")
+            Box {
+                SplitButtonLayout(
+                    leadingButton = {
+                        SplitButtonDefaults.LeadingButton(onClick = onAddWidget) {
+                            Icon(Icons.Filled.Widgets, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Add status widget")
+                        }
+                    },
+                    trailingButton = {
+                        SplitButtonDefaults.TrailingButton(
+                            checked = menuOpen,
+                            onCheckedChange = { menuOpen = it },
+                        ) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = "More widget actions")
+                        }
+                    },
+                )
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Refresh status") },
+                        leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onRefresh()
+                        },
+                    )
+                }
             }
         }
     }
@@ -373,7 +440,7 @@ fun MediaTile(item: MediaItem?, modifier: Modifier = Modifier, onClick: () -> Un
     Box(
         modifier
             .aspectRatio(1f)
-            .clip(SmallTileShape)
+            .clip(MaterialShapes.Cookie4Sided.toShape())
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .then(if (item != null) Modifier.clickableSlot(onClick) else Modifier),
         contentAlignment = Alignment.Center,
