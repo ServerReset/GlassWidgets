@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.WindowManager
 import android.util.Log
 import android.widget.VideoView
 import androidx.activity.ComponentActivity
@@ -21,8 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +67,7 @@ class VideoPlayerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val uri = intent.getStringExtra(EXTRA_URI)
         val name = intent.getStringExtra(EXTRA_NAME) ?: "Video"
         setContent {
@@ -184,6 +188,15 @@ private fun VideoPlayerScreen(uri: String, name: String, onClose: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = {
+                                videoView.seekTo((videoView.currentPosition - 10_000).coerceAtLeast(0))
+                                positionMs = videoView.currentPosition
+                                showControls = true
+                            },
+                        ) {
+                            Icon(Icons.Filled.Replay10, contentDescription = "Back 10 seconds", tint = Color.White)
+                        }
+                        IconButton(
+                            onClick = {
                                 if (playing) {
                                     videoView.pause()
                                 } else {
@@ -198,6 +211,16 @@ private fun VideoPlayerScreen(uri: String, name: String, onClose: () -> Unit) {
                                 contentDescription = if (playing) "Pause" else "Play",
                                 tint = Color.White,
                             )
+                        }
+                        IconButton(
+                            onClick = {
+                                val target = videoView.currentPosition + 10_000
+                                videoView.seekTo(if (durationMs > 0) target.coerceAtMost(durationMs) else target)
+                                positionMs = videoView.currentPosition
+                                showControls = true
+                            },
+                        ) {
+                            Icon(Icons.Filled.Forward10, contentDescription = "Forward 10 seconds", tint = Color.White)
                         }
                         Text(
                             "${formatTime(positionMs)} / ${formatTime(durationMs)}",
