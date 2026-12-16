@@ -36,7 +36,8 @@ class ProjectedGlassesRepository(private val context: Context) {
     suspend fun load(mediaLimit: Int = MEDIA_LIMIT): GlassesStatus {
         val media = withContext(Dispatchers.IO) {
             val repository = MediaRepository(context)
-            repository.recentMedia(mediaLimit) to repository.glassesMedia(mediaLimit)
+            val fromGlasses = repository.glassesMedia(mediaLimit)
+            withoutGlassesImports(repository.recentMedia(mediaLimit), fromGlasses) to fromGlasses
         }
         val recent = media.first
         val fromGlasses = media.second

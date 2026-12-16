@@ -2,6 +2,7 @@ package com.lordreset.glasswidgets
 
 import com.lordreset.glasswidgets.data.MediaItem
 import com.lordreset.glasswidgets.data.isGlassesPath
+import com.lordreset.glasswidgets.data.withoutGlassesImports
 import com.lordreset.glasswidgets.data.mergeRecent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,6 +12,20 @@ import org.junit.Test
 class MediaModelTest {
     private fun item(name: String, date: Long, video: Boolean = false, path: String = "DCIM/Camera/") =
         MediaItem("content://media/external/${if (video) "video" else "images"}/media/$name", video, date, path, name)
+
+    @Test
+    fun `glasses imports are not repeated in the recent list`() {
+        val glasses = listOf(item("from_glasses.jpg", 200, path = "DCIM/Glasses/"))
+        val camera = item("camera.jpg", 100)
+        val result = withoutGlassesImports(listOf(glasses.first(), camera), glasses)
+        assertEquals(listOf(camera), result)
+    }
+
+    @Test
+    fun `recent list is untouched when there are no glasses imports`() {
+        val camera = item("camera.jpg", 100)
+        assertEquals(listOf(camera), withoutGlassesImports(listOf(camera), emptyList()))
+    }
 
     @Test
     fun `glasses folder is recognised with and without a trailing slash`() {

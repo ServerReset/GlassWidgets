@@ -32,6 +32,13 @@ fun isGlassesPath(relativePath: String): Boolean {
 fun mergeRecent(images: List<MediaItem>, videos: List<MediaItem>, limit: Int): List<MediaItem> =
     (images + videos).sortedByDescending { it.dateAddedEpochSec }.take(limit.coerceAtLeast(0))
 
+/** Drops the glasses' own imports from the overall list so they only show in the glasses section. */
+fun withoutGlassesImports(recent: List<MediaItem>, glasses: List<MediaItem>): List<MediaItem> {
+    if (glasses.isEmpty()) return recent
+    val glassesUris = glasses.mapTo(HashSet()) { it.uri }
+    return recent.filterNot { it.uri in glassesUris }
+}
+
 /**
  * Photos and videos from the media store: the newest imports overall, and the
  * ones that came from the glasses (DCIM/Glasses).
