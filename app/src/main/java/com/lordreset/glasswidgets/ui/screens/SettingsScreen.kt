@@ -48,6 +48,7 @@ import com.lordreset.glasswidgets.BuildConfig
 import com.lordreset.glasswidgets.GlassWidgetsViewModel
 import com.lordreset.glasswidgets.data.AppSettings
 import com.lordreset.glasswidgets.data.FontChoice
+import com.lordreset.glasswidgets.data.dateGroupLabel
 import com.lordreset.glasswidgets.data.FrameChoice
 import com.lordreset.glasswidgets.data.ThemeMode
 import com.lordreset.glasswidgets.audio.GlassesSpeaker
@@ -309,12 +310,22 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     } else {
+                        var lastDay: String? = null
                         history.forEach { entry ->
+                            val day = dateGroupLabel(entry.time / 1000)
                             Column(
                                 Modifier.clickable(onClickLabel = "Speak") {
                                     GlassesSpeaker.sayOnce(context, "${entry.app}. ${entry.summary}")
                                 },
                             ) {
+                                if (day != lastDay) {
+                                    Text(
+                                        day,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    lastDay = day
+                                }
                                 Text(
                                     entry.app.ifBlank { "Notification" },
                                     style = MaterialTheme.typography.labelMedium,
