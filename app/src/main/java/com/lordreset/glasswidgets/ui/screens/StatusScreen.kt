@@ -36,6 +36,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.MoreVert
@@ -133,6 +134,9 @@ import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 import androidx.core.net.toUri
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.shape.CircleShape
 
 @Composable
 fun StatusScreen(
@@ -612,13 +616,27 @@ fun MediaTile(
             )
             .then(
                 if (selected) {
-                    Modifier.border(3.dp, MaterialTheme.colorScheme.primary, MaterialShapes.Cookie4Sided.toShape())
+                    Modifier
+                        .border(3.dp, MaterialTheme.colorScheme.primary, MaterialShapes.Cookie4Sided.toShape())
+                        .semantics { this.selected = true }
                 } else {
                     Modifier
                 },
             ),
         contentAlignment = Alignment.Center,
     ) {
+        if (selected) {
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = "Selected",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(6.dp)
+                    .background(MaterialTheme.colorScheme.surface, CircleShape)
+                    .size(22.dp),
+            )
+        }
         if (bitmap != null) {
             Image(
                 bitmap.asImageBitmap(),
