@@ -6,6 +6,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class GlassesTileSubtitleTest {
+    private val now = 1_800_000_000_000L
+
     @Test
     fun `no snapshot means open status`() {
         assertEquals("Open status", GlassesStatusCache.tileSubtitle(null))
@@ -13,19 +15,32 @@ class GlassesTileSubtitleTest {
 
     @Test
     fun `connected with battery shows the percentage`() {
-        val snapshot = Snapshot(connected = true, batteryLevel = 82, updatedAtEpochMs = 1L)
-        assertEquals("82% · Connected", GlassesStatusCache.tileSubtitle(snapshot))
+        val snapshot = Snapshot(connected = true, batteryLevel = 82, updatedAtEpochMs = now)
+        assertEquals("82% · Connected", GlassesStatusCache.tileSubtitle(snapshot, now))
     }
 
     @Test
     fun `connected without battery still says connected`() {
-        val snapshot = Snapshot(connected = true, batteryLevel = null, updatedAtEpochMs = 1L)
-        assertEquals("Connected", GlassesStatusCache.tileSubtitle(snapshot))
+        val snapshot = Snapshot(connected = true, batteryLevel = null, updatedAtEpochMs = now)
+        assertEquals("Connected", GlassesStatusCache.tileSubtitle(snapshot, now))
     }
 
     @Test
     fun `disconnected says not connected`() {
-        val snapshot = Snapshot(connected = false, batteryLevel = null, updatedAtEpochMs = 1L)
-        assertEquals("Not connected", GlassesStatusCache.tileSubtitle(snapshot))
+        val snapshot = Snapshot(connected = false, batteryLevel = null, updatedAtEpochMs = now)
+        assertEquals("Not connected", GlassesStatusCache.tileSubtitle(snapshot, now))
+    }
+
+    @Test
+    fun `old snapshot is marked stale`() {
+        val old = now - 10 * 60_000
+        assertEquals(
+            "82% · Stale",
+            GlassesStatusCache.tileSubtitle(Snapshot(connected = true, batteryLevel = 82, updatedAtEpochMs = old), now),
+        )
+        assertEquals(
+            "Stale",
+            GlassesStatusCache.tileSubtitle(Snapshot(connected = true, batteryLevel = null, updatedAtEpochMs = old), now),
+        )
     }
 }

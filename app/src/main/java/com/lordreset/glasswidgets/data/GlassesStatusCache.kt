@@ -25,11 +25,13 @@ object GlassesStatusCache {
     }
 
     /** The Quick Settings subtitle for a snapshot; pure so it can be unit tested. */
-    fun tileSubtitle(snapshot: Snapshot?): String = when {
+    fun tileSubtitle(snapshot: Snapshot?, nowEpochMs: Long = System.currentTimeMillis()): String = when {
         snapshot == null -> "Open status"
-        snapshot.connected && snapshot.batteryLevel != null -> "${snapshot.batteryLevel}% · Connected"
-        snapshot.connected -> "Connected"
-        else -> "Not connected"
+        !snapshot.connected -> "Not connected"
+        isStale(snapshot.updatedAtEpochMs, nowEpochMs) ->
+            snapshot.batteryLevel?.let { "$it% · Stale" } ?: "Stale"
+        snapshot.batteryLevel != null -> "${snapshot.batteryLevel}% · Connected"
+        else -> "Connected"
     }
 
     fun read(context: Context): Snapshot? {
