@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Delete
@@ -199,6 +200,9 @@ fun MediaScreen(
                                 MediaSort.NAME -> "Sorted by name"
                             },
                         )
+                    }
+                    IconButton(onClick = { vm.refresh(scope) }) {
+                        Icon(Icons.Filled.Refresh, contentDescription = "Refresh imports")
                     }
                 }
             }
