@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -109,6 +110,7 @@ private fun VideoPlayerScreen(uri: String, name: String, onClose: () -> Unit) {
     var positionMs by remember { mutableIntStateOf(0) }
     var durationMs by remember { mutableIntStateOf(0) }
     var playing by remember { mutableStateOf(false) }
+    var looping by remember { mutableStateOf(false) }
     var scrubbing by remember { mutableStateOf(false) }
     var scrubPosition by remember { mutableFloatStateOf(0f) }
     DisposableEffect(uri) {
@@ -116,6 +118,12 @@ private fun VideoPlayerScreen(uri: String, name: String, onClose: () -> Unit) {
         videoView.setOnPreparedListener {
             it.start()
             durationMs = videoView.duration.coerceAtLeast(0)
+        }
+        videoView.setOnCompletionListener {
+            if (looping) {
+                videoView.seekTo(0)
+                videoView.start()
+            }
         }
         videoView.setOnErrorListener { _, what, extra ->
             error = "Playback failed ($what/$extra)"
@@ -269,6 +277,13 @@ private fun VideoPlayerScreen(uri: String, name: String, onClose: () -> Unit) {
                             style = MaterialTheme.typography.labelMedium,
                             color = Color.White.copy(alpha = 0.8f),
                         )
+                        IconButton(onClick = { looping = !looping }) {
+                            Icon(
+                                Icons.Filled.Repeat,
+                                contentDescription = if (looping) "Loop on" else "Loop off",
+                                tint = if (looping) MaterialTheme.colorScheme.primary else Color.White,
+                            )
+                        }
                     }
                 }
             }
