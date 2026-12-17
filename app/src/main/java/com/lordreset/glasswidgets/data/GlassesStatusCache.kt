@@ -13,14 +13,28 @@ object GlassesStatusCache {
     private const val KEY_CONNECTED = "connected"
     private const val KEY_BATTERY = "battery"
     private const val KEY_UPDATED = "updated"
+    private const val KEY_LAST_CONNECTED = "last_connected"
 
-    data class Snapshot(val connected: Boolean, val batteryLevel: Int?, val updatedAtEpochMs: Long)
+    data class Snapshot(
+        val connected: Boolean,
+        val batteryLevel: Int?,
+        val updatedAtEpochMs: Long,
+        /** The last time the glasses were actually seen, kept across disconnects. */
+        val lastConnectedEpochMs: Long = 0L,
+    )
 
     fun save(context: Context, status: GlassesStatus) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val lastConnected = if (status.connected) {
+            status.updatedAtEpochMs
+        } else {
+            prefs.getLong(KEY_LAST_CONNECTED, 0L)
+        }
+        prefs.edit {
             putBoolean(KEY_CONNECTED, status.connected)
             putInt(KEY_BATTERY, status.batteryLevel ?: -1)
             putLong(KEY_UPDATED, status.updatedAtEpochMs)
+            putLong(KEY_LAST_CONNECTED, lastConnected)
         }
     }
 
@@ -34,6 +48,14 @@ object GlassesStatusCache {
         else -> "Connected"
     }
 
+    /** "Last seen ..." for a disconnected snapshot; empty when nothing was ever seen. */
+    fun lastSeenLabel(snapshot: Snapshot?, nowEpochMs: Long = System.currentTimeMillis()): String =
+        if (snapshot == null || snapshot.connected || snapshot.lastConnectedEpochMs <= 0) {
+            ""
+        } else {
+            "Last seen ${relativeAgo(snapshot.lastConnectedEpochMs, nowEpochMs)}"
+        }
+
     fun read(context: Context): Snapshot? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.contains(KEY_UPDATED)) return null
@@ -41,6 +63,7 @@ object GlassesStatusCache {
             connected = prefs.getBoolean(KEY_CONNECTED, false),
             batteryLevel = prefs.getInt(KEY_BATTERY, -1).takeIf { it >= 0 },
             updatedAtEpochMs = prefs.getLong(KEY_UPDATED, 0L),
+            lastConnectedEpochMs = prefs.getLong(KEY_LAST_CONNECTED, 0L),
         )
     }
 }

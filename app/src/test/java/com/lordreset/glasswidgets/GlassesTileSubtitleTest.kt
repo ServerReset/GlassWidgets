@@ -43,4 +43,19 @@ class GlassesTileSubtitleTest {
             GlassesStatusCache.tileSubtitle(Snapshot(connected = true, batteryLevel = null, updatedAtEpochMs = old), now),
         )
     }
+
+    @Test
+    fun `last seen only shows while disconnected and known`() {
+        val now = 1_800_000_000_000L
+        val seen = now - 2 * 3_600_000
+        assertEquals(
+            "Last seen 2 h ago",
+            GlassesStatusCache.lastSeenLabel(Snapshot(connected = false, batteryLevel = null, updatedAtEpochMs = now, lastConnectedEpochMs = seen), now),
+        )
+        assertEquals(
+            "",
+            GlassesStatusCache.lastSeenLabel(Snapshot(connected = true, batteryLevel = null, updatedAtEpochMs = now, lastConnectedEpochMs = seen), now),
+        )
+        assertEquals("", GlassesStatusCache.lastSeenLabel(null, now))
+    }
 }

@@ -5,6 +5,7 @@ import com.lordreset.glasswidgets.data.availabilityLabel
 import com.lordreset.glasswidgets.data.batteryLabel
 import com.lordreset.glasswidgets.data.capabilityLabel
 import com.lordreset.glasswidgets.data.isStale
+import com.lordreset.glasswidgets.data.relativeAgo
 import com.lordreset.glasswidgets.data.paddedSlots
 import com.lordreset.glasswidgets.data.statusLine
 import org.junit.Assert.assertEquals
@@ -55,5 +56,15 @@ class StatusFormattingTest {
         assertFalse(isStale(now - 1_000, now))
         assertTrue(isStale(now - 10 * 60_000, now))
         assertTrue(isStale(0, now))
+    }
+
+    @Test
+    fun `relative time reads minutes, hours and days`() {
+        val now = 1_800_000_000_000L
+        assertEquals("just now", relativeAgo(now - 10_000, now))
+        assertEquals("5 min ago", relativeAgo(now - 5 * 60_000, now))
+        assertEquals("2 h ago", relativeAgo(now - 2 * 3_600_000, now))
+        assertEquals("3 d ago", relativeAgo(now - 3 * 86_400_000, now))
+        assertEquals("just now", relativeAgo(0, now))
     }
 }

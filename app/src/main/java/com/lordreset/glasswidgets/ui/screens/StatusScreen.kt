@@ -107,6 +107,7 @@ import com.lordreset.glasswidgets.data.FrameChoice
 import com.lordreset.glasswidgets.data.GlassesAvailability
 import com.lordreset.glasswidgets.data.diagnosticsLines
 import com.lordreset.glasswidgets.data.GlassesStatus
+import com.lordreset.glasswidgets.data.GlassesStatusCache
 import com.lordreset.glasswidgets.data.MediaItem
 import com.lordreset.glasswidgets.data.MediaRepository
 import com.lordreset.glasswidgets.data.availabilityLabel
@@ -231,6 +232,7 @@ fun StatusScreen(
 /** The companion-style header: big title, real glasses photo, name and battery. */
 @Composable
 private fun GlassesHeader(status: GlassesStatus?, refreshing: Boolean, onRefresh: () -> Unit, frame: FrameChoice) {
+    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -298,8 +300,10 @@ private fun GlassesHeader(status: GlassesStatus?, refreshing: Boolean, onRefresh
             trackColor = MaterialTheme.colorScheme.surfaceVariant,
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
+            val lastSeen = GlassesStatusCache.lastSeenLabel(GlassesStatusCache.read(context))
             Text(
-                statusLine(status?.availability ?: GlassesAvailability.DISCONNECTED, status?.deviceName),
+                statusLine(status?.availability ?: GlassesAvailability.DISCONNECTED, status?.deviceName) +
+                    if (lastSeen.isEmpty()) "" else " · $lastSeen",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),

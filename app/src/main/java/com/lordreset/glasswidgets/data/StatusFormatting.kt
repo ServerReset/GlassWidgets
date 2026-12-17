@@ -50,4 +50,16 @@ fun <T> paddedSlots(items: List<T>, slots: Int): List<T?> =
 const val STATUS_FRESH_FOR_MS = 5 * 60_000L
 
 fun isStale(lastUpdatedEpochMs: Long, nowEpochMs: Long, freshForMs: Long = STATUS_FRESH_FOR_MS): Boolean =
-    nowEpochMs - lastUpdatedEpochMs > freshForMs
+    lastUpdatedEpochMs <= 0 || nowEpochMs - lastUpdatedEpochMs > freshForMs
+
+/** A short "how long ago" label for the last time the glasses were seen. */
+fun relativeAgo(epochMs: Long, nowEpochMs: Long = System.currentTimeMillis()): String {
+    if (epochMs <= 0 || nowEpochMs <= epochMs) return "just now"
+    val minutes = (nowEpochMs - epochMs) / 60_000
+    return when {
+        minutes < 1 -> "just now"
+        minutes < 60 -> "$minutes min ago"
+        minutes < 24 * 60 -> "${minutes / 60} h ago"
+        else -> "${minutes / (24 * 60)} d ago"
+    }
+}
