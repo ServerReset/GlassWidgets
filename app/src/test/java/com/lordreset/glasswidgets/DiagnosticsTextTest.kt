@@ -2,6 +2,7 @@ package com.lordreset.glasswidgets
 
 import com.lordreset.glasswidgets.data.GlassesAvailability
 import com.lordreset.glasswidgets.data.GlassesStatus
+import com.lordreset.glasswidgets.data.MediaItem
 import com.lordreset.glasswidgets.data.diagnosticsLines
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -17,6 +18,7 @@ class DiagnosticsTextTest {
                 "Battery: –",
                 "Audio: None reported",
                 "Capabilities: –",
+                "Imports: 0 from glasses, 0 recent",
                 "Projected service: Not on this phone",
                 "Updated: never",
             ),
@@ -34,6 +36,13 @@ class DiagnosticsTextTest {
             availability = GlassesAvailability.CONNECTED,
             audioDeviceNames = listOf("Glasses out", "Glasses mic"),
             capabilityNames = listOf("AUDIO_OUTPUT", "CAMERA"),
+            glassesMedia = listOf(
+                MediaItem("content://media/external/images/media/1", false, 2, "DCIM/Glasses/", "a.jpg"),
+                MediaItem("content://media/external/video/media/2", true, 1, "DCIM/Glasses/", "b.mp4"),
+            ),
+            recentMedia = listOf(
+                MediaItem("content://media/external/images/media/3", false, 3, "DCIM/Camera/", "c.jpg"),
+            ),
         )
         val lines = diagnosticsLines(status, projectedServiceAvailable = true, updatedLabel = "10:31 AM")
         assertEquals(
@@ -43,6 +52,7 @@ class DiagnosticsTextTest {
                 "Battery: 82% ⚡",
                 "Audio: Glasses out, Glasses mic",
                 "Capabilities: audio output · camera",
+                "Imports: 2 from glasses, 1 recent",
                 "Projected service: Available",
                 "Updated: 10:31 AM",
             ),

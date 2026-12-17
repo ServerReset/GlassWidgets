@@ -14,6 +14,7 @@ fun diagnosticsLines(
     "Battery: ${batteryLabel(status?.batteryLevel, status?.charging)}",
     "Audio: ${status?.audioDeviceNames?.joinToString(", ")?.ifBlank { null } ?: "None reported"}",
     "Capabilities: ${capabilityLabel(status?.capabilityNames.orEmpty()).ifBlank { "None reported" }}",
+    "Imports: ${status?.glassesMedia?.size ?: 0} from glasses, ${status?.recentMedia?.size ?: 0} recent",
     "Projected service: ${if (projectedServiceAvailable) "Available" else "Not on this phone"}",
     "Updated: $updatedLabel",
 )
