@@ -73,6 +73,9 @@ object GlassesWidgetUpdater {
         views.setOnClickPendingIntent(R.id.widget_refresh, refreshPending(context))
         views.setOnClickPendingIntent(R.id.widget_speak, speakPending(context))
         views.setOnClickPendingIntent(R.id.widget_gemini, geminiPending(context))
+        views.setContentDescription(R.id.widget_refresh, "Refresh glasses status")
+        views.setContentDescription(R.id.widget_speak, "Speak glasses status")
+        views.setContentDescription(R.id.widget_gemini, "Ask Gemini")
 
         val repository = MediaRepository(context)
         // Prefer the glasses' own imports in the strip; fall back to the newest media overall.
