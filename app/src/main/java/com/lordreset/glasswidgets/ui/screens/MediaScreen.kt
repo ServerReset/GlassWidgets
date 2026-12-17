@@ -209,6 +209,12 @@ fun MediaScreen(
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.weight(1f),
                     )
+                    TextButton(
+                        onClick = {
+                            val all = (glasses + recent).map { it.uri }.toSet()
+                            selection = if (selection.size == all.size) emptySet() else all
+                        },
+                    ) { Text(if ((glasses + recent).size == selection.size && selection.isNotEmpty()) "None" else "All") }
                     TextButton(onClick = { selection = emptySet() }) { Text("Cancel") }
                     TextButton(
                         onClick = {
