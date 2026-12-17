@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
     internal var shortcutHandler: ((KeyEvent) -> Boolean)? = null
     private var shortcutAction by mutableStateOf<String?>(null)
     private var shortcutMediaUri by mutableStateOf<String?>(null)
+    private var displayController: androidx.xr.projected.ProjectedDisplayController? = null
 
     @OptIn(ExperimentalProjectedApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,6 +37,14 @@ class MainActivity : ComponentActivity() {
         shortcutAction = intent?.getStringExtra(EXTRA_SHORTCUT)
         shortcutMediaUri = intent?.getStringExtra(EXTRA_MEDIA_URI)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            lifecycleScope.launch {
+                runCatching {
+                    displayController = androidx.xr.projected.ProjectedDisplayController.create(this@MainActivity)
+                    displayController?.addPresentationModeChangedListener { flags ->
+                        android.util.Log.d("GlassWidgets", "presentation mode: $flags")
+                    }
+                }
+            }
             lifecycleScope.launch {
                 runCatching {
                     val compat = ProjectedActivityCompat.create(this@MainActivity)
@@ -74,6 +83,12 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onDestroy() {
+        displayController?.close()
+        displayController = null
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
