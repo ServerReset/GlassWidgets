@@ -137,6 +137,7 @@ import androidx.core.net.toUri
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.shape.CircleShape
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun StatusScreen(
@@ -443,10 +444,19 @@ private fun VoiceCard(status: GlassesStatus?) {
                     Spacer(Modifier.width(8.dp))
                     Text(if (listening) "Stop" else "Listen")
                 }
-                OutlinedButton(onClick = { speaker.speak(statusSpeech(status ?: GlassesStatus())) }) {
+                val speaking by speaker.speaking.collectAsStateWithLifecycle()
+                OutlinedButton(
+                    onClick = {
+                        if (speaking) {
+                            speaker.stop()
+                        } else {
+                            speaker.speak(statusSpeech(status ?: GlassesStatus()))
+                        }
+                    },
+                ) {
                     Icon(Icons.Filled.VolumeUp, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Speak")
+                    Text(if (speaking) "Stop" else "Speak")
                 }
             }
             if (transcript.isNotBlank()) {

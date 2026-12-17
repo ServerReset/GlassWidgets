@@ -5,6 +5,9 @@ import android.os.Bundle
 import android.util.Log
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 
 /**
@@ -17,6 +20,10 @@ class GlassesSpeaker(context: Context) {
     private var tts: TextToSpeech? = null
     private var ready = false
     private var pending: String? = null
+    private val _speaking = MutableStateFlow(false)
+
+    /** True while an utterance is playing, so the UI can offer Stop. */
+    val speaking: StateFlow<Boolean> = _speaking.asStateFlow()
 
     fun start() {
         if (tts != null) return
@@ -24,6 +31,19 @@ class GlassesSpeaker(context: Context) {
             ready = status == TextToSpeech.SUCCESS
             if (ready) {
                 tts?.language = Locale.getDefault()
+                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {
+                        _speaking.value = true
+                    }
+
+                    override fun onDone(utteranceId: String?) {
+                        _speaking.value = false
+                    }
+
+                    override fun onError(utteranceId: String?) {
+                        _speaking.value = false
+                    }
+                })
                 pending?.let { speakNow(it) }
                 pending = null
             }
@@ -35,8 +55,16 @@ class GlassesSpeaker(context: Context) {
         if (ready) speakNow(text) else pending = text
     }
 
+    /** Cuts the current utterance short. */
+    fun stop() {
+        tts?.stop()
+        pending = null
+        _speaking.value = false
+    }
+
     private fun speakNow(text: String) {
         Log.d(TAG, "speaking: $text")
+        _speaking.value = true
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle.EMPTY, UTTERANCE_ID)
     }
 
@@ -45,6 +73,7 @@ class GlassesSpeaker(context: Context) {
         tts?.shutdown()
         tts = null
         ready = false
+        _speaking.value = false
     }
 
     companion object {
