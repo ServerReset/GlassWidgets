@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
@@ -85,6 +86,7 @@ import com.lordreset.glasswidgets.data.formatBytes
 import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.hasMediaPermission
 import com.lordreset.glasswidgets.data.mediaMatches
+import com.lordreset.glasswidgets.data.sortMedia
 import com.lordreset.glasswidgets.data.viewerAfterDelete
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
 import com.lordreset.glasswidgets.ui.components.LayoutMode
@@ -114,6 +116,7 @@ fun MediaScreen(
         }
     }
     var query by rememberSaveable { mutableStateOf("") }
+    var newestFirst by rememberSaveable { mutableStateOf(true) }
     var viewerList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var viewerIndex by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -156,21 +159,29 @@ fun MediaScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (hasMediaPermission(context)) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Search imports") },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text("Search imports") },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (query.isNotEmpty()) {
+                                IconButton(onClick = { query = "" }) {
+                                    Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                                }
                             }
-                        }
-                    },
-                    singleLine = true,
-                )
+                        },
+                        singleLine = true,
+                    )
+                    IconButton(onClick = { newestFirst = !newestFirst }) {
+                        Icon(
+                            Icons.Filled.SwapVert,
+                            contentDescription = if (newestFirst) "Sorted newest first" else "Sorted oldest first",
+                        )
+                    }
+                }
             }
             if (!hasMediaPermission(context)) {
                 Card(
@@ -189,7 +200,7 @@ fun MediaScreen(
                 }
             } else {
                 val matches = { list: List<MediaItem> ->
-                    list.filter { mediaMatches(it, query) }
+                    sortMedia(list.filter { mediaMatches(it, query) }, newestFirst)
                 }
                 MediaSection(
                     title = "From the glasses",

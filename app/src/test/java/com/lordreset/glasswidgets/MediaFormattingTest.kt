@@ -6,6 +6,7 @@ import com.lordreset.glasswidgets.data.formatBytes
 import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.gridColumnsFor
 import com.lordreset.glasswidgets.data.mediaMatches
+import com.lordreset.glasswidgets.data.sortMedia
 import com.lordreset.glasswidgets.data.viewerAfterDelete
 import java.time.Instant
 import java.time.ZoneId
@@ -70,5 +71,15 @@ class MediaFormattingTest {
         assertEquals(listOf(a, c) to 1, viewerAfterDelete(listOf(a, b, c), 1))
         assertEquals(listOf(a, b) to 1, viewerAfterDelete(listOf(a, b, c), 2))
         assertEquals(emptyList<MediaItem>() to 0, viewerAfterDelete(listOf(a), 0))
+    }
+
+    @Test
+    fun `sorting flips between newest and oldest`() {
+        val old = MediaItem("u1", false, 1, "p", "old.jpg")
+        val mid = MediaItem("u2", false, 5, "p", "mid.jpg")
+        val new = MediaItem("u3", false, 9, "p", "new.jpg")
+        val items = listOf(mid, old, new)
+        assertEquals(listOf(new, mid, old), sortMedia(items))
+        assertEquals(listOf(old, mid, new), sortMedia(items, newestFirst = false))
     }
 }

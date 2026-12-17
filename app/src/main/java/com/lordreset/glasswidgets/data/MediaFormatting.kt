@@ -81,3 +81,7 @@ fun viewerAfterDelete(items: List<MediaItem>, index: Int): Pair<List<MediaItem>,
     val rest = items.filterIndexed { i, _ -> i != index }
     return rest to index.coerceIn(0, rest.lastIndex.coerceAtLeast(0))
 }
+
+/** Orders media by date; newest first by default, oldest first when flipped. */
+fun sortMedia(items: List<MediaItem>, newestFirst: Boolean = true): List<MediaItem> =
+    if (newestFirst) items.sortedByDescending { it.dateAddedEpochSec } else items.sortedBy { it.dateAddedEpochSec }
