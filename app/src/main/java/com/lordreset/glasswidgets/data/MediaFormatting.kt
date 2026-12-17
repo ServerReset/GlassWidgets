@@ -82,6 +82,18 @@ fun viewerAfterDelete(items: List<MediaItem>, index: Int): Pair<List<MediaItem>,
     return rest to index.coerceIn(0, rest.lastIndex.coerceAtLeast(0))
 }
 
-/** Orders media by date; newest first by default, oldest first when flipped. */
-fun sortMedia(items: List<MediaItem>, newestFirst: Boolean = true): List<MediaItem> =
-    if (newestFirst) items.sortedByDescending { it.dateAddedEpochSec } else items.sortedBy { it.dateAddedEpochSec }
+/** How the media lists are ordered. */
+enum class MediaSort { NEWEST, OLDEST, NAME }
+
+/** Orders media by date or name; the next state of the toggle is [MediaSort.next]. */
+fun sortMedia(items: List<MediaItem>, order: MediaSort = MediaSort.NEWEST): List<MediaItem> = when (order) {
+    MediaSort.NEWEST -> items.sortedByDescending { it.dateAddedEpochSec }
+    MediaSort.OLDEST -> items.sortedBy { it.dateAddedEpochSec }
+    MediaSort.NAME -> items.sortedBy { it.displayName.lowercase() }
+}
+
+fun MediaSort.next(): MediaSort = when (this) {
+    MediaSort.NEWEST -> MediaSort.OLDEST
+    MediaSort.OLDEST -> MediaSort.NAME
+    MediaSort.NAME -> MediaSort.NEWEST
+}

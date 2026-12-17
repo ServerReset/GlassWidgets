@@ -6,6 +6,8 @@ import com.lordreset.glasswidgets.data.formatBytes
 import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.gridColumnsFor
 import com.lordreset.glasswidgets.data.mediaMatches
+import com.lordreset.glasswidgets.data.MediaSort
+import com.lordreset.glasswidgets.data.next
 import com.lordreset.glasswidgets.data.sortMedia
 import com.lordreset.glasswidgets.data.viewerAfterDelete
 import java.time.Instant
@@ -80,6 +82,10 @@ class MediaFormattingTest {
         val new = MediaItem("u3", false, 9, "p", "new.jpg")
         val items = listOf(mid, old, new)
         assertEquals(listOf(new, mid, old), sortMedia(items))
-        assertEquals(listOf(old, mid, new), sortMedia(items, newestFirst = false))
+        assertEquals(listOf(old, mid, new), sortMedia(items, MediaSort.OLDEST))
+        assertEquals(listOf(mid, new, old), sortMedia(items, MediaSort.NAME))
+        assertEquals(MediaSort.OLDEST, MediaSort.NEWEST.next())
+        assertEquals(MediaSort.NAME, MediaSort.OLDEST.next())
+        assertEquals(MediaSort.NEWEST, MediaSort.NAME.next())
     }
 }

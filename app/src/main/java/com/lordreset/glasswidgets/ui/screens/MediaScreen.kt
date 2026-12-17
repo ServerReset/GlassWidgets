@@ -87,6 +87,8 @@ import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.hasMediaPermission
 import com.lordreset.glasswidgets.data.mediaMatches
 import com.lordreset.glasswidgets.data.sortMedia
+import com.lordreset.glasswidgets.data.next
+import com.lordreset.glasswidgets.data.MediaSort
 import com.lordreset.glasswidgets.data.viewerAfterDelete
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
 import com.lordreset.glasswidgets.ui.components.LayoutMode
@@ -116,7 +118,7 @@ fun MediaScreen(
         }
     }
     var query by rememberSaveable { mutableStateOf("") }
-    var newestFirst by rememberSaveable { mutableStateOf(true) }
+    var sortOrder by rememberSaveable { mutableStateOf(MediaSort.NEWEST) }
     var viewerList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var viewerIndex by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -175,10 +177,14 @@ fun MediaScreen(
                         },
                         singleLine = true,
                     )
-                    IconButton(onClick = { newestFirst = !newestFirst }) {
+                    IconButton(onClick = { sortOrder = sortOrder.next() }) {
                         Icon(
                             Icons.Filled.SwapVert,
-                            contentDescription = if (newestFirst) "Sorted newest first" else "Sorted oldest first",
+                            contentDescription = when (sortOrder) {
+                                MediaSort.NEWEST -> "Sorted newest first"
+                                MediaSort.OLDEST -> "Sorted oldest first"
+                                MediaSort.NAME -> "Sorted by name"
+                            },
                         )
                     }
                 }
@@ -200,7 +206,7 @@ fun MediaScreen(
                 }
             } else {
                 val matches = { list: List<MediaItem> ->
-                    sortMedia(list.filter { mediaMatches(it, query) }, newestFirst)
+                    sortMedia(list.filter { mediaMatches(it, query) }, sortOrder)
                 }
                 MediaSection(
                     title = "From the glasses",
