@@ -20,6 +20,8 @@ import androidx.core.content.ContextCompat
  */
 class GlassesSpeech(private val context: Context) {
 
+    private var routedManager: AudioManager? = null
+
     fun isAvailable(): Boolean = hasMicPermission() && SpeechRecognizer.isRecognitionAvailable(context)
 
     fun hasMicPermission(): Boolean =
@@ -32,7 +34,16 @@ class GlassesSpeech(private val context: Context) {
         val glasses = manager.availableCommunicationDevices.firstOrNull {
             it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
         } ?: return false
-        return manager.setCommunicationDevice(glasses)
+        val routed = manager.setCommunicationDevice(glasses)
+        if (routed) routedManager = manager
+        return routed
+    }
+
+    /** Restores the phone's own audio routing after a Listen session. */
+    fun clearRoute() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        routedManager?.clearCommunicationDevice()
+        routedManager = null
     }
 
     fun start(
@@ -50,8 +61,12 @@ class GlassesSpeech(private val context: Context) {
             override fun onRmsChanged(rmsdB: Float) = Unit
             override fun onBufferReceived(buffer: ByteArray?) = Unit
             override fun onEndOfSpeech() = Unit
-            override fun onError(error: Int) = onError("Recognition error $error")
+            override fun onError(error: Int) {
+                clearRoute()
+                onError("Recognition error $error")
+            }
             override fun onResults(results: Bundle?) {
+                clearRoute()
                 onResult(results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty())
                 onDone()
             }
