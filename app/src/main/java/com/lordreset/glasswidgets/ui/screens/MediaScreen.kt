@@ -503,6 +503,19 @@ private fun MediaViewer(
                                 onIndexChange(ZoomMath.steppedIndex(index, 1, items.size))
                                 true
                             }
+                            Key.Escape -> {
+                                onDismiss()
+                                true
+                            }
+                            Key.Plus, Key.Equals -> {
+                                scale = ZoomMath.nextScale(scale, 1.25f)
+                                true
+                            }
+                            Key.Minus -> {
+                                scale = ZoomMath.nextScale(scale, 0.8f)
+                                if (scale == 1f) offset = Offset.Zero
+                                true
+                            }
                             else -> false
                         }
                     },
