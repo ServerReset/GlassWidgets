@@ -2,7 +2,6 @@ package com.lordreset.glasswidgets.ui.screens
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import android.util.Log
@@ -56,6 +55,7 @@ import com.lordreset.glasswidgets.data.MediaItem
 import com.lordreset.glasswidgets.data.ThemeMode
 import com.lordreset.glasswidgets.ui.theme.GlassWidgetsTheme
 import kotlinx.coroutines.delay
+import androidx.core.net.toUri
 
 /**
  * Full-screen in-app video playback on the platform MediaPlayer pipeline
@@ -104,7 +104,7 @@ private fun VideoPlayerScreen(uri: String, name: String, onClose: () -> Unit) {
     var scrubbing by remember { mutableStateOf(false) }
     var scrubPosition by remember { mutableFloatStateOf(0f) }
     DisposableEffect(uri) {
-        videoView.setVideoURI(Uri.parse(uri))
+        videoView.setVideoURI(uri.toUri())
         videoView.setOnPreparedListener {
             it.start()
             durationMs = videoView.duration.coerceAtLeast(0)

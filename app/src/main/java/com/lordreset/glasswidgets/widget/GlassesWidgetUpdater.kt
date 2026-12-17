@@ -5,7 +5,6 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
 import com.lordreset.glasswidgets.MainActivity
@@ -22,6 +21,7 @@ import com.lordreset.glasswidgets.data.hasMediaPermission
 import com.lordreset.glasswidgets.data.statusLine
 import java.text.DateFormat
 import java.util.Date
+import androidx.core.net.toUri
 
 /**
  * Builds and pushes the glasses status RemoteViews to every placed widget.
@@ -81,7 +81,7 @@ object GlassesWidgetUpdater {
         }
         slots.forEachIndexed { index, (imageId, badgeId) ->
             val item = strip.getOrNull(index)
-            val bitmap = item?.let { repository.thumbnail(Uri.parse(it.uri), THUMBNAIL_PX) }
+            val bitmap = item?.let { repository.thumbnail(it.uri.toUri(), THUMBNAIL_PX) }
             if (bitmap != null) {
                 views.setImageViewBitmap(imageId, bitmap)
             } else {

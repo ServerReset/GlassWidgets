@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import androidx.core.content.edit
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 enum class FontChoice { SYSTEM, ATKINSON }
@@ -27,12 +28,12 @@ class SettingsStore(context: Context) {
     fun update(transform: (AppSettings) -> AppSettings) {
         val next = transform(_settings.value)
         _settings.value = next
-        prefs.edit()
-            .putString(KEY_THEME, next.themeMode.name)
-            .putBoolean(KEY_DYNAMIC, next.dynamicColor)
-            .putString(KEY_FONT, next.font.name)
-            .putString(KEY_FRAME, next.frame.name)
-            .apply()
+        prefs.edit {
+            putString(KEY_THEME, next.themeMode.name)
+            putBoolean(KEY_DYNAMIC, next.dynamicColor)
+            putString(KEY_FONT, next.font.name)
+            putString(KEY_FRAME, next.frame.name)
+        }
     }
 
     private fun read(): AppSettings = AppSettings(

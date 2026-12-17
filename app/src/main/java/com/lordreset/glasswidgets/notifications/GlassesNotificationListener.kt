@@ -7,6 +7,7 @@ import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import com.lordreset.glasswidgets.audio.GlassesSpeaker
 import java.util.concurrent.ConcurrentHashMap
+import androidx.core.content.edit
 
 /** Opt-in speech of incoming notifications through the glasses speakers. */
 object NotificationSpeechSettings {
@@ -17,7 +18,7 @@ object NotificationSpeechSettings {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SPEAK, false)
 
     fun setEnabled(context: Context, enabled: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_SPEAK, enabled).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(KEY_SPEAK, enabled) }
     }
 
     fun hasListenerAccess(context: Context): Boolean =

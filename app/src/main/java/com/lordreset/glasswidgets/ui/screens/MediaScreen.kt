@@ -87,6 +87,7 @@ import com.lordreset.glasswidgets.ui.components.AdaptiveState
 import com.lordreset.glasswidgets.ui.components.LayoutMode
 import com.lordreset.glasswidgets.ui.theme.SmallTileShape
 import com.lordreset.glasswidgets.ui.theme.TileShape
+import androidx.core.net.toUri
 
 @Composable
 fun MediaScreen(
@@ -399,7 +400,7 @@ private fun DetailRow(label: String, value: String) {
 @RequiresApi(Build.VERSION_CODES.R)
 private fun requestDelete(context: Context, item: MediaItem, launch: (IntentSender) -> Unit) {
     runCatching {
-        val request = MediaStore.createDeleteRequest(context.contentResolver, listOf(Uri.parse(item.uri)))
+        val request = MediaStore.createDeleteRequest(context.contentResolver, listOf(item.uri.toUri()))
         launch(request.intentSender)
     }
 }
@@ -408,7 +409,7 @@ private fun askGemini(context: Context, item: MediaItem) {
     val kind = if (item.isVideo) "video" else "photo"
     val send = Intent(Intent.ACTION_SEND)
         .setType(if (item.isVideo) "video/*" else "image/*")
-        .putExtra(Intent.EXTRA_STREAM, Uri.parse(item.uri))
+        .putExtra(Intent.EXTRA_STREAM, item.uri.toUri())
         .putExtra(Intent.EXTRA_TEXT, "What is in this $kind?")
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         .setPackage("com.google.android.apps.bard")
@@ -419,7 +420,7 @@ private fun askGemini(context: Context, item: MediaItem) {
 private fun shareMedia(context: Context, item: MediaItem) {
     val send = Intent(Intent.ACTION_SEND)
         .setType(if (item.isVideo) "video/*" else "image/*")
-        .putExtra(Intent.EXTRA_STREAM, Uri.parse(item.uri))
+        .putExtra(Intent.EXTRA_STREAM, item.uri.toUri())
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     context.startActivity(Intent.createChooser(send, if (item.isVideo) "Share video" else "Share photo"))
 }

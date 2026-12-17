@@ -1,6 +1,7 @@
 package com.lordreset.glasswidgets.data
 
 import android.content.Context
+import androidx.core.content.edit
 
 /**
  * The last real status read, cached for surfaces that cannot load the
@@ -16,11 +17,11 @@ object GlassesStatusCache {
     data class Snapshot(val connected: Boolean, val batteryLevel: Int?, val updatedAtEpochMs: Long)
 
     fun save(context: Context, status: GlassesStatus) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean(KEY_CONNECTED, status.connected)
-            .putInt(KEY_BATTERY, status.batteryLevel ?: -1)
-            .putLong(KEY_UPDATED, status.updatedAtEpochMs)
-            .apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+            putBoolean(KEY_CONNECTED, status.connected)
+            putInt(KEY_BATTERY, status.batteryLevel ?: -1)
+            putLong(KEY_UPDATED, status.updatedAtEpochMs)
+        }
     }
 
     /** The Quick Settings subtitle for a snapshot; pure so it can be unit tested. */

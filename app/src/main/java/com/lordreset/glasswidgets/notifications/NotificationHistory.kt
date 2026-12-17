@@ -3,6 +3,7 @@ package com.lordreset.glasswidgets.notifications
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import androidx.core.content.edit
 
 /**
  * The last notifications the listener saw, kept on-device so they can be
@@ -54,10 +55,10 @@ object NotificationHistory {
                     .put("time", e.time),
             )
         }
-        prefs(context).edit().putString(KEY_HISTORY, array.toString()).apply()
+        prefs(context).edit { putString(KEY_HISTORY, array.toString()) }
     }
 
     fun clear(context: Context) {
-        prefs(context).edit().remove(KEY_HISTORY).apply()
+        prefs(context).edit { remove(KEY_HISTORY) }
     }
 }

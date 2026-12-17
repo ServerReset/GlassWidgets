@@ -128,6 +128,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
+import androidx.core.net.toUri
 
 @Composable
 fun StatusScreen(
@@ -197,7 +198,7 @@ fun StatusScreen(
                 SettingsRow(Icons.Outlined.Lightbulb, "Tips and user guide", onClick = { openCompanion() })
                 SettingsRow(Icons.Outlined.Storefront, "Store", showDivider = false, onClick = {
                     runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://store.google.com")))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, "https://store.google.com".toUri()))
                     }
                 })
             }
@@ -631,7 +632,7 @@ fun rememberMediaThumbnail(item: MediaItem?, sizePx: Int = 256): Bitmap? {
         bitmap = if (item == null) {
             null
         } else {
-            withContext(Dispatchers.IO) { MediaRepository(context).thumbnail(Uri.parse(item.uri), sizePx) }
+            withContext(Dispatchers.IO) { MediaRepository(context).thumbnail(item.uri.toUri(), sizePx) }
         }
     }
     return bitmap
