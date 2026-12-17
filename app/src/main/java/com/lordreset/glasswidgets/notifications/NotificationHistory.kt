@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.core.content.edit
+import com.lordreset.glasswidgets.data.dedupeBy
 
 /**
  * The last notifications the listener saw, kept on-device so they can be
@@ -44,7 +45,8 @@ object NotificationHistory {
     }
 
     fun add(context: Context, entry: Entry) {
-        val next = (listOf(entry) + entries(context)).take(MAX_ENTRIES)
+        val next = dedupeBy(listOf(entry) + entries(context)) { "${it.app}|${it.title}|${it.text}" }
+            .take(MAX_ENTRIES)
         val array = JSONArray()
         next.forEach { e ->
             array.put(

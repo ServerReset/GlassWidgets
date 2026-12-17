@@ -3,6 +3,7 @@ package com.lordreset.glasswidgets
 import com.lordreset.glasswidgets.data.MediaItem
 import com.lordreset.glasswidgets.data.isGlassesPath
 import com.lordreset.glasswidgets.data.withoutGlassesImports
+import com.lordreset.glasswidgets.data.dedupeBy
 import com.lordreset.glasswidgets.data.mergeRecent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,5 +72,12 @@ class MediaModelTest {
     @Test
     fun `zero limit returns nothing`() {
         assertTrue(mergeRecent(listOf(item("a.jpg", 1)), listOf(item("v.mp4", 2, video = true)), 0).isEmpty())
+    }
+
+    @Test
+    fun `dedupe keeps the first item per key`() {
+        val items = listOf("a:1", "b:2", "a:3", "c:4")
+        assertEquals(listOf("a:1", "b:2", "c:4"), dedupeBy(items) { it.substringBefore(":") })
+        assertEquals(items, dedupeBy(items) { it })
     }
 }
