@@ -61,6 +61,9 @@ class MediaFormattingTest {
         assertTrue(mediaMatches(item, "glasses"))
         assertTrue(mediaMatches(item, "dcim"))
         assertTrue(mediaMatches(item, ""))
+        // the date part matches regardless of the machine's time zone
+        val dated = MediaItem("u2", false, 1_800_000_000, "DCIM/Camera/", "x.jpg")
+        assertTrue(mediaMatches(dated, formatAddedDate(dated.dateAddedEpochSec).substringBefore(" · ")))
         assertFalse(mediaMatches(item, "camera"))
     }
 

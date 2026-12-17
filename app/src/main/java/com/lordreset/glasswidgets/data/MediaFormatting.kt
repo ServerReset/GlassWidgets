@@ -70,11 +70,12 @@ fun gridColumnsFor(widthDp: Float): Int = when {
     else -> 3
 }
 
-/** Search matches the file name or where it lives; a blank query matches everything. */
+/** Search matches the file name, where it lives or when it was added; a blank query matches everything. */
 fun mediaMatches(item: MediaItem, query: String): Boolean =
     query.isBlank() ||
         item.displayName.contains(query, ignoreCase = true) ||
-        item.relativePath.contains(query, ignoreCase = true)
+        item.relativePath.contains(query, ignoreCase = true) ||
+        formatAddedDate(item.dateAddedEpochSec).contains(query, ignoreCase = true)
 
 /** Viewer state after deleting the item at [index]: the remaining items and a clamped index. */
 fun viewerAfterDelete(items: List<MediaItem>, index: Int): Pair<List<MediaItem>, Int> {
