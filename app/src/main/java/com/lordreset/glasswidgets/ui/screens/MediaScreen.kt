@@ -9,6 +9,8 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import android.provider.MediaStore
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.background
@@ -68,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -623,6 +626,27 @@ private fun MediaViewer(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(24.dp)
+                            .pointerInput(item.uri) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    var totalX = 0f
+                                    var totalY = 0f
+                                    var multiTouch = false
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        if (event.changes.size > 1) multiTouch = true
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!change.pressed) break
+                                        totalX += change.positionChangeIgnoreConsumed().x
+                                        totalY += change.positionChangeIgnoreConsumed().y
+                                    }
+                                    // Page only for a clean one-finger horizontal swipe at 1x; never consumes,
+                                    // so pinch and pan keep working.
+                                    if (!multiTouch && scale <= 1f && kotlin.math.abs(totalX) > 150f && kotlin.math.abs(totalY) < 140f) {
+                                        onIndexChange(ZoomMath.steppedIndex(index, if (totalX < 0f) 1 else -1, items.size))
+                                    }
+                                }
+                            }
                             .pointerInput(item.uri) {
                                 detectTransformGestures { _, pan, zoom, _ ->
                                     scale = ZoomMath.nextScale(scale, zoom)
