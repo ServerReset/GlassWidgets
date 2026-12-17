@@ -17,17 +17,40 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lordreset.glasswidgets.ui.theme.GlassWidgetsTheme
 import com.lordreset.glasswidgets.ui.theme.resolveDark
+import android.os.Build
+import androidx.lifecycle.lifecycleScope
+import androidx.xr.projected.ProjectedActivityCompat
+import androidx.xr.projected.ProjectedInputEvent
+import androidx.xr.projected.experimental.ExperimentalProjectedApi
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     internal var shortcutHandler: ((KeyEvent) -> Boolean)? = null
     private var shortcutAction by mutableStateOf<String?>(null)
     private var shortcutMediaUri by mutableStateOf<String?>(null)
 
+    @OptIn(ExperimentalProjectedApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         shortcutAction = intent?.getStringExtra(EXTRA_SHORTCUT)
         shortcutMediaUri = intent?.getStringExtra(EXTRA_MEDIA_URI)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            lifecycleScope.launch {
+                runCatching {
+                    val compat = ProjectedActivityCompat.create(this@MainActivity)
+                    try {
+                        compat.projectedInputEvents.collect { event ->
+                            if (event.inputAction == ProjectedInputEvent.ProjectedInputAction.TOGGLE_APP_CAMERA) {
+                                shortcutAction = "capture"
+                            }
+                        }
+                    } finally {
+                        compat.close()
+                    }
+                }
+            }
+        }
         setContent {
             val vm: GlassWidgetsViewModel = viewModel()
             val settings by vm.settings.collectAsStateWithLifecycle()
