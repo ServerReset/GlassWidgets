@@ -20,6 +20,8 @@ import com.lordreset.glasswidgets.gemini.GeminiLauncher
 import com.lordreset.glasswidgets.widget.GlassesStatusWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /** Owns the live glasses status and the app settings. */
@@ -37,6 +39,14 @@ class GlassWidgetsViewModel(application: Application) : AndroidViewModel(applica
 
     /** True when this phone carries Android XR's projected service (the glasses bridge). */
     val projectedServiceAvailable: Boolean get() = repository.isSupported()
+
+    init {
+        viewModelScope.launch {
+            repository.connectionUpdates().distinctUntilChanged().collect { connected ->
+                if (connected) refresh(viewModelScope)
+            }
+        }
+    }
 
     fun refresh(scope: CoroutineScope) {
         if (refreshing) return

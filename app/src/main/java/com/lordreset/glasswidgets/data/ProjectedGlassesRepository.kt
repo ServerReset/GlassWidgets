@@ -13,6 +13,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -32,6 +34,14 @@ import kotlin.coroutines.resume
 class ProjectedGlassesRepository(private val context: Context) {
 
     fun isSupported(): Boolean = runCatching { XrDevice.isProjectedServiceAvailable(context) }.getOrDefault(false)
+
+    /** Live connection state from the projected service; a single false when unsupported. */
+    fun connectionUpdates(): Flow<Boolean> =
+        if (isSupported() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            ProjectedContext.isProjectedDeviceConnected(context, Dispatchers.Default)
+        } else {
+            flowOf(false)
+        }
 
     suspend fun load(mediaLimit: Int = MEDIA_LIMIT): GlassesStatus {
         val media = withContext(Dispatchers.IO) {
