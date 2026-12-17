@@ -489,7 +489,7 @@ private fun MediaViewer(
                             .pointerInput(item.uri) {
                                 detectTransformGestures { _, pan, zoom, _ ->
                                     scale = ZoomMath.nextScale(scale, zoom)
-                                    offset = ZoomMath.nextOffset(scale, offset, pan)
+                                    offset = ZoomMath.nextOffset(scale, offset, pan, size.width.toFloat(), size.height.toFloat())
                                 }
                             }
                             .pointerInput(item.uri) {

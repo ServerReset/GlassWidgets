@@ -26,6 +26,17 @@ class ZoomMathTest {
     }
 
     @Test
+    fun `pan is clamped to the zoomed viewport`() {
+        val w = 1000f
+        val h = 2000f
+        // at 2x the margin is 500 x 1000
+        assertEquals(Offset(500f, 0f), ZoomMath.nextOffset(2f, Offset.Zero, Offset(900f, 0f), w, h))
+        assertEquals(Offset(-500f, -1000f), ZoomMath.nextOffset(2f, Offset.Zero, Offset(-900f, -5000f), w, h))
+        // inside the margin is untouched
+        assertEquals(Offset(200f, 300f), ZoomMath.nextOffset(2f, Offset(100f, 200f), Offset(100f, 100f), w, h))
+    }
+
+    @Test
     fun `double tap toggles between reset and zoom`() {
         assertEquals(ZoomMath.DOUBLE_TAP_SCALE, ZoomMath.doubleTapTarget(1f), 0.001f)
         assertEquals(1f, ZoomMath.doubleTapTarget(ZoomMath.DOUBLE_TAP_SCALE), 0.001f)
