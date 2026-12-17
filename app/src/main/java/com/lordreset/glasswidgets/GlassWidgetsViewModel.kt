@@ -46,6 +46,15 @@ class GlassWidgetsViewModel(application: Application) : AndroidViewModel(applica
                 if (connected) refresh(viewModelScope)
             }
         }
+        viewModelScope.launch {
+            repository.batteryUpdates().collect { battery ->
+                status = status?.copy(
+                    batteryLevel = battery.batteryLevel,
+                    charging = battery.isCharging,
+                    updatedAtEpochMs = System.currentTimeMillis(),
+                )
+            }
+        }
     }
 
     fun refresh(scope: CoroutineScope) {

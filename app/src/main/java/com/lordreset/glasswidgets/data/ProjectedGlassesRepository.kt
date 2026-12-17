@@ -15,6 +15,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -34,6 +36,35 @@ import kotlin.coroutines.resume
 class ProjectedGlassesRepository(private val context: Context) {
 
     fun isSupported(): Boolean = runCatching { XrDevice.isProjectedServiceAvailable(context) }.getOrDefault(false)
+
+    /**
+     * Live battery updates from the glasses. Emits nothing when the projected
+     * service is absent, so collecting it is a no-op on ordinary phones.
+     */
+    fun batteryUpdates(): Flow<BatteryState> = callbackFlow {
+        if (!isSupported() || Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) {
+            close()
+            return@callbackFlow
+        }
+        val controller = runCatching {
+            ProjectedDeviceController.create(ProjectedContext.createProjectedDeviceContext(context))
+        }.getOrNull()
+        if (controller == null) {
+            close()
+            return@callbackFlow
+        }
+        val listener: (BatteryState) -> Unit = { trySend(it) }
+        val added = runCatching { controller.addBatteryStateChangedListener(Dispatchers.Default, listener) }.isSuccess
+        if (!added) {
+            runCatching { controller.close() }
+            close()
+            return@callbackFlow
+        }
+        awaitClose {
+            runCatching { controller.removeBatteryStateChangedListener(listener) }
+            runCatching { controller.close() }
+        }
+    }
 
     /** Live connection state from the projected service; a single false when unsupported. */
     fun connectionUpdates(): Flow<Boolean> =
