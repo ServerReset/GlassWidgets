@@ -63,7 +63,7 @@ class GlassesSpeech(private val context: Context) {
             override fun onEndOfSpeech() = Unit
             override fun onError(error: Int) {
                 clearRoute()
-                onError("Recognition error $error")
+                onError(recognitionErrorText(error))
             }
             override fun onResults(results: Bundle?) {
                 clearRoute()
@@ -84,4 +84,15 @@ class GlassesSpeech(private val context: Context) {
         )
         return recognizer
     }
+}
+
+/** Plain-language text for a SpeechRecognizer error code; pure so it can be unit tested. */
+fun recognitionErrorText(code: Int): String = when (code) {
+    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I didn't catch that"
+    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is needed"
+    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Network problem while listening"
+    SpeechRecognizer.ERROR_AUDIO -> "Microphone problem"
+    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Recognizer is busy, try again"
+    SpeechRecognizer.ERROR_CLIENT -> "Listening was cancelled"
+    else -> "Recognition failed (code $code)"
 }
