@@ -15,8 +15,8 @@ android {
         applicationId = "com.lordreset.glasswidgets"
         minSdk = 26
         targetSdk = 37
-        versionCode = providers.environmentVariable("GLASSWIDGETS_VERSION_CODE").orNull?.toIntOrNull() ?: 75
-        versionName = providers.environmentVariable("GLASSWIDGETS_VERSION_NAME").orNull ?: "1.1.73"
+        versionCode = providers.environmentVariable("GLASSWIDGETS_VERSION_CODE").orNull?.toIntOrNull() ?: 76
+        versionName = providers.environmentVariable("GLASSWIDGETS_VERSION_NAME").orNull ?: "1.1.74"
     }
 
     if (releaseStoreFile != null) {

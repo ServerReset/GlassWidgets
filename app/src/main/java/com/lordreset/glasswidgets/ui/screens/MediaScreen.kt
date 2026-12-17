@@ -223,20 +223,36 @@ fun MediaScreen(
                         val selectable = (glasses + recent).count { mediaMatches(it, query) }
                         Text(if (selection.isNotEmpty() && selection.size == selectable) "None" else "All")
                     }
-                    TextButton(onClick = { selection = emptySet() }) { Text("Cancel") }
-                    TextButton(
-                        onClick = {
-                            val uris = (glasses + recent)
-                                .filter { it.uri in selection }
-                                .map { it.uri.toUri() }
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && uris.isNotEmpty()) {
-                                val sender = MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender
-                                deleteLauncher.launch(
-                                    androidx.activity.result.IntentSenderRequest.Builder(sender).build(),
+                    IconButton(onClick = {
+                        val items = (glasses + recent).filter { it.uri in selection }
+                        if (items.isNotEmpty()) {
+                            val send = Intent(Intent.ACTION_SEND_MULTIPLE)
+                                .setType(
+                                    when {
+                                        items.all { it.isVideo } -> "video/*"
+                                        items.none { it.isVideo } -> "image/*"
+                                        else -> "*/*"
+                                    },
                                 )
-                            }
-                        },
-                    ) { Text("Delete") }
+                                .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(items.map { it.uri.toUri() }))
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            context.startActivity(Intent.createChooser(send, "Share ${items.size} imports"))
+                        }
+                    }) { Icon(Icons.Filled.Share, contentDescription = "Share selected") }
+                    IconButton(onClick = {
+                        val uris = (glasses + recent)
+                            .filter { it.uri in selection }
+                            .map { it.uri.toUri() }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && uris.isNotEmpty()) {
+                            val sender = MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender
+                            deleteLauncher.launch(
+                                androidx.activity.result.IntentSenderRequest.Builder(sender).build(),
+                            )
+                        }
+                    }) { Icon(Icons.Filled.Delete, contentDescription = "Delete selected") }
+                    IconButton(onClick = { selection = emptySet() }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Cancel selection")
+                    }
                 }
             }
             if (!hasMediaPermission(context)) {
