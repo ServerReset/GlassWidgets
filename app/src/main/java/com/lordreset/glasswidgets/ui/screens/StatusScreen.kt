@@ -114,6 +114,7 @@ import com.lordreset.glasswidgets.data.batteryLabel
 import com.lordreset.glasswidgets.data.capabilityLabel
 import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.hasMediaPermission
+import com.lordreset.glasswidgets.data.isStale
 import com.lordreset.glasswidgets.data.statusLine
 import com.lordreset.glasswidgets.data.statusSpeech
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
@@ -303,10 +304,12 @@ private fun GlassesHeader(status: GlassesStatus?, refreshing: Boolean, onRefresh
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
+            val updatedAt = status?.updatedAtEpochMs
+            val stale = updatedAt != null && isStale(updatedAt, System.currentTimeMillis())
             Text(
-                "Updated ${timeLabel(status?.updatedAtEpochMs)}",
+                "Updated ${timeLabel(updatedAt)}" + if (stale) " · may be stale" else "",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (stale) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
