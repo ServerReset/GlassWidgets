@@ -105,6 +105,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.material.icons.outlined.OpenInNew
 
 @Composable
 fun MediaScreen(
@@ -468,6 +469,11 @@ private fun MediaDetailSheet(item: MediaItem, onDismiss: () -> Unit, onDelete: (
                 Spacer(Modifier.width(8.dp))
                 Text("Ask Gemini")
             }
+            OutlinedButton(onClick = { openExternally(context, item) }) {
+                Icon(Icons.Outlined.OpenInNew, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Open with")
+            }
             if (onDelete != null) {
                 TextButton(onClick = onDelete) {
                     Icon(
@@ -538,6 +544,14 @@ private fun askGemini(context: Context, item: MediaItem) {
         .setPackage("com.google.android.apps.bard")
     runCatching { context.startActivity(send) }
         .onFailure { context.startActivity(Intent.createChooser(send, "Ask Gemini")) }
+}
+
+/** Hands the file to any installed app that can view it. */
+private fun openExternally(context: Context, item: MediaItem) {
+    val view = Intent(Intent.ACTION_VIEW)
+        .setDataAndType(item.uri.toUri(), if (item.isVideo) "video/*" else "image/*")
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    runCatching { context.startActivity(Intent.createChooser(view, "Open with")) }
 }
 
 private fun shareMedia(context: Context, item: MediaItem) {
