@@ -80,6 +80,7 @@ import com.lordreset.glasswidgets.R
 import com.lordreset.glasswidgets.data.MediaItem
 import com.lordreset.glasswidgets.data.dateGroupLabel
 import com.lordreset.glasswidgets.data.formatAddedDate
+import com.lordreset.glasswidgets.data.gridColumnsFor
 import com.lordreset.glasswidgets.data.formatBytes
 import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.hasMediaPermission
@@ -188,12 +189,14 @@ fun MediaScreen(
                     items = matches(glasses),
                     emptyText = if (query.isBlank()) "Nothing yet. Photos and videos the glasses send land in your gallery and appear here." else "No glasses imports match \"$query\".",
                     onOpen = { selected = it },
+                    columns = gridColumnsFor(adaptive.widthDp),
                 )
                 MediaSection(
                     title = "Recent imports",
                     items = matches(recent),
                     emptyText = if (query.isBlank()) "No photos or videos in your gallery yet." else "No imports match \"$query\".",
                     onOpen = { selected = it },
+                    columns = gridColumnsFor(adaptive.widthDp),
                 )
             }
         }
@@ -251,7 +254,13 @@ fun MediaScreen(
 }
 
 @Composable
-private fun MediaSection(title: String, items: List<MediaItem>, emptyText: String, onOpen: (MediaItem) -> Unit) {
+private fun MediaSection(
+    title: String,
+    items: List<MediaItem>,
+    emptyText: String,
+    onOpen: (MediaItem) -> Unit,
+    columns: Int = 3,
+) {
     Card(
         shape = TileShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -279,12 +288,12 @@ private fun MediaSection(title: String, items: List<MediaItem>, emptyText: Strin
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp),
                     )
-                    group.chunked(3).forEach { row ->
+                    group.chunked(columns).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { item ->
                             MediaTile(item = item, modifier = Modifier.weight(1f), onClick = { onOpen(item) })
                         }
-                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
                 }

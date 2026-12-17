@@ -62,3 +62,10 @@ fun dateGroupLabel(
         else -> formatter.format(day)
     }
 }
+
+/** Media grid columns for a window width: more room, more columns. */
+fun gridColumnsFor(widthDp: Float): Int = when {
+    widthDp >= 840f -> 5
+    widthDp >= 600f -> 4
+    else -> 3
+}
