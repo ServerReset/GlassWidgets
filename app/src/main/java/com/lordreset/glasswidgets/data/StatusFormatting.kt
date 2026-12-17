@@ -20,7 +20,7 @@ fun statusLine(availability: GlassesAvailability, name: String?): String {
 }
 
 /** One spoken sentence for the glasses speakers. */
-fun statusSpeech(status: GlassesStatus): String = buildString {
+fun statusSpeech(status: GlassesStatus, nowEpochMs: Long = System.currentTimeMillis()): String = buildString {
     append(
         when (status.availability) {
             GlassesAvailability.DISCONNECTED -> "Glasses are not connected."
@@ -35,6 +35,7 @@ fun statusSpeech(status: GlassesStatus): String = buildString {
     }
     if (status.glassesMedia.isNotEmpty()) append(" ${status.glassesMedia.size} imports from the glasses.")
     status.audioDeviceNames.firstOrNull()?.let { append(" Audio on $it.") }
+    if (isStale(status.updatedAtEpochMs, nowEpochMs)) append(" This reading may be out of date.")
 }.trim()
 
 /** Human-readable capability list, e.g. "audio output · camera". */
