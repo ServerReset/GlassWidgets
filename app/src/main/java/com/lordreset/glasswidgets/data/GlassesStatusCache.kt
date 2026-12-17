@@ -48,6 +48,10 @@ object GlassesStatusCache {
         else -> "Connected"
     }
 
+    /** Whether the tile should look active: connected and current, not stale. */
+    fun tileActive(snapshot: Snapshot?, nowEpochMs: Long = System.currentTimeMillis()): Boolean =
+        snapshot?.connected == true && !isStale(snapshot.updatedAtEpochMs, nowEpochMs)
+
     /** "Last seen ..." for a disconnected snapshot; empty when nothing was ever seen. */
     fun lastSeenLabel(snapshot: Snapshot?, nowEpochMs: Long = System.currentTimeMillis()): String =
         if (snapshot == null || snapshot.connected || snapshot.lastConnectedEpochMs <= 0) {

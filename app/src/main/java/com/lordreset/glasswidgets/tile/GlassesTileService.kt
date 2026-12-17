@@ -20,7 +20,7 @@ class GlassesTileService : TileService() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 subtitle = GlassesStatusCache.tileSubtitle(snapshot)
             }
-            state = if (snapshot?.connected == true) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+            state = if (GlassesStatusCache.tileActive(snapshot)) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
             icon = Icon.createWithResource(this@GlassesTileService, R.drawable.ic_glasses_hero)
             updateTile()
         }

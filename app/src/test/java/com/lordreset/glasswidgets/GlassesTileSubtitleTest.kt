@@ -3,6 +3,8 @@ package com.lordreset.glasswidgets
 import com.lordreset.glasswidgets.data.GlassesStatusCache
 import com.lordreset.glasswidgets.data.GlassesStatusCache.Snapshot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GlassesTileSubtitleTest {
@@ -57,5 +59,14 @@ class GlassesTileSubtitleTest {
             GlassesStatusCache.lastSeenLabel(Snapshot(connected = true, batteryLevel = null, updatedAtEpochMs = now, lastConnectedEpochMs = seen), now),
         )
         assertEquals("", GlassesStatusCache.lastSeenLabel(null, now))
+    }
+
+    @Test
+    fun `tile is active only for a current connected snapshot`() {
+        val now = 1_800_000_000_000L
+        assertTrue(GlassesStatusCache.tileActive(Snapshot(connected = true, batteryLevel = 82, updatedAtEpochMs = now), now))
+        assertFalse(GlassesStatusCache.tileActive(Snapshot(connected = true, batteryLevel = 82, updatedAtEpochMs = now - 10 * 60_000), now))
+        assertFalse(GlassesStatusCache.tileActive(Snapshot(connected = false, batteryLevel = null, updatedAtEpochMs = now), now))
+        assertFalse(GlassesStatusCache.tileActive(null, now))
     }
 }
