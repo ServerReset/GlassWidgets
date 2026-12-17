@@ -51,6 +51,15 @@ class ZoomMathTest {
     }
 
     @Test
+    fun `stepping is clamped to the list`() {
+        assertEquals(1, ZoomMath.steppedIndex(0, 1, 3))
+        assertEquals(2, ZoomMath.steppedIndex(1, 1, 3))
+        assertEquals(2, ZoomMath.steppedIndex(2, 1, 3))
+        assertEquals(0, ZoomMath.steppedIndex(0, -1, 3))
+        assertEquals(0, ZoomMath.steppedIndex(0, 0, 0))
+    }
+
+    @Test
     fun `double tap toggles between reset and zoom`() {
         assertEquals(ZoomMath.DOUBLE_TAP_SCALE, ZoomMath.doubleTapTarget(1f), 0.001f)
         assertEquals(1f, ZoomMath.doubleTapTarget(ZoomMath.DOUBLE_TAP_SCALE), 0.001f)

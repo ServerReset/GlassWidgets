@@ -48,4 +48,11 @@ object ZoomMath {
      */
     fun doubleTapOffset(tap: Offset, fromScale: Float, toScale: Float, currentOffset: Offset = Offset.Zero): Offset =
         tap - (tap - currentOffset) * (toScale / fromScale)
+
+    /**
+     * The page reached by a step (keyboard or remote): clamped to the list,
+     * so pressing left at the first photo stays there.
+     */
+    fun steppedIndex(index: Int, delta: Int, count: Int): Int =
+        if (count <= 0) 0 else (index + delta).coerceIn(0, count - 1)
 }

@@ -95,6 +95,14 @@ import com.lordreset.glasswidgets.ui.components.LayoutMode
 import com.lordreset.glasswidgets.ui.theme.SmallTileShape
 import com.lordreset.glasswidgets.ui.theme.TileShape
 import androidx.core.net.toUri
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 
 @Composable
 fun MediaScreen(
@@ -472,12 +480,33 @@ private fun MediaViewer(
     val bitmap = rememberMediaThumbnail(item, sizePx = 1280)
     var scale by remember(item.uri) { mutableFloatStateOf(1f) }
     var offset by remember(item.uri) { mutableStateOf(Offset.Zero) }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(Modifier.fillMaxSize(), color = Color(0xFF050608)) {
-            Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .focusRequester(focusRequester)
+                    .focusable()
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (event.key) {
+                            Key.DirectionLeft -> {
+                                onIndexChange(ZoomMath.steppedIndex(index, -1, items.size))
+                                true
+                            }
+                            Key.DirectionRight -> {
+                                onIndexChange(ZoomMath.steppedIndex(index, 1, items.size))
+                                true
+                            }
+                            else -> false
+                        }
+                    },
+            ) {
                 if (bitmap != null) {
                     Image(
                         bitmap.asImageBitmap(),
