@@ -41,4 +41,11 @@ object ZoomMath {
     /** Double tap toggles between 1x (reset) and [DOUBLE_TAP_SCALE]. */
     fun doubleTapTarget(current: Float): Float =
         if (current > 1f) 1f else DOUBLE_TAP_SCALE
+
+    /**
+     * The offset that keeps the tapped point under the finger while zooming,
+     * so a double tap zooms towards what was tapped instead of the centre.
+     */
+    fun doubleTapOffset(tap: Offset, fromScale: Float, toScale: Float, currentOffset: Offset = Offset.Zero): Offset =
+        tap - (tap - currentOffset) * (toScale / fromScale)
 }

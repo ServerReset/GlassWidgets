@@ -494,9 +494,20 @@ private fun MediaViewer(
                             }
                             .pointerInput(item.uri) {
                                 detectTapGestures(
-                                    onDoubleTap = {
-                                        scale = ZoomMath.doubleTapTarget(scale)
-                                        if (scale == 1f) offset = Offset.Zero
+                                    onDoubleTap = { tap ->
+                                        val target = ZoomMath.doubleTapTarget(scale)
+                                        val center = Offset(size.width / 2f, size.height / 2f)
+                                        offset = if (target == 1f) {
+                                            Offset.Zero
+                                        } else {
+                                            ZoomMath.clampOffset(
+                                                ZoomMath.doubleTapOffset(tap - center, scale, target, offset),
+                                                target,
+                                                size.width.toFloat(),
+                                                size.height.toFloat(),
+                                            )
+                                        }
+                                        scale = target
                                     },
                                 )
                             }

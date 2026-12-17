@@ -37,6 +37,20 @@ class ZoomMathTest {
     }
 
     @Test
+    fun `double tap zooms towards the tapped point`() {
+        // tapping right of centre shifts the image left
+        assertEquals(Offset(-150f, 0f), ZoomMath.doubleTapOffset(Offset(100f, 0f), 1f, 2.5f))
+        // tapping the centre does not shift
+        assertEquals(Offset.Zero, ZoomMath.doubleTapOffset(Offset.Zero, 1f, 2.5f))
+        // the tapped point stays under the finger
+        val tap = Offset(120f, -80f)
+        val zoomed = ZoomMath.doubleTapOffset(tap, 1f, 2.5f)
+        val screen = tap * 2.5f + zoomed
+        assertEquals(tap.x, screen.x, 0.001f)
+        assertEquals(tap.y, screen.y, 0.001f)
+    }
+
+    @Test
     fun `double tap toggles between reset and zoom`() {
         assertEquals(ZoomMath.DOUBLE_TAP_SCALE, ZoomMath.doubleTapTarget(1f), 0.001f)
         assertEquals(1f, ZoomMath.doubleTapTarget(ZoomMath.DOUBLE_TAP_SCALE), 0.001f)
