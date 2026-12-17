@@ -56,6 +56,14 @@ import com.lordreset.glasswidgets.data.ThemeMode
 import com.lordreset.glasswidgets.ui.theme.GlassWidgetsTheme
 import kotlinx.coroutines.delay
 import androidx.core.net.toUri
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 
 /**
  * Full-screen in-app video playback on the platform MediaPlayer pipeline
@@ -134,8 +142,38 @@ private fun VideoPlayerScreen(uri: String, name: String, onClose: () -> Unit) {
         }
     }
 
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
     Surface(Modifier.fillMaxSize(), color = Color.Black) {
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .focusRequester(focusRequester)
+                .focusable()
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (event.key) {
+                        Key.Spacebar -> {
+                            if (videoView.isPlaying) videoView.pause() else videoView.start()
+                            showControls = true
+                            true
+                        }
+                        Key.DirectionLeft -> {
+                            videoView.seekTo((videoView.currentPosition - 10_000).coerceAtLeast(0))
+                            showControls = true
+                            true
+                        }
+                        Key.DirectionRight -> {
+                            val target = videoView.currentPosition + 10_000
+                            videoView.seekTo(if (durationMs > 0) target.coerceAtMost(durationMs) else target)
+                            showControls = true
+                            true
+                        }
+                        else -> false
+                    }
+                },
+        ) {
             AndroidView(
                 factory = { videoView },
                 modifier = Modifier
