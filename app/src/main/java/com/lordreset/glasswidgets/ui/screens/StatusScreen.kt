@@ -12,6 +12,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -588,14 +590,33 @@ private fun WidgetCard(onAddWidget: () -> Unit, onRefresh: () -> Unit) {
 
 /** Square thumbnail used by the dashboard and the media gallery. */
 @Composable
-fun MediaTile(item: MediaItem?, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
+fun MediaTile(
+    item: MediaItem?,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    onClick: () -> Unit = {},
+    onLongClick: (() -> Unit)? = null,
+) {
     val bitmap = rememberMediaThumbnail(item)
     Box(
         modifier
             .aspectRatio(1f)
             .clip(MaterialShapes.Cookie4Sided.toShape())
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .then(if (item != null) Modifier.clickableSlot(onClick) else Modifier),
+            .then(
+                when {
+                    item == null -> Modifier
+                    onLongClick != null -> Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                    else -> Modifier.clickableSlot(onClick)
+                },
+            )
+            .then(
+                if (selected) {
+                    Modifier.border(3.dp, MaterialTheme.colorScheme.primary, MaterialShapes.Cookie4Sided.toShape())
+                } else {
+                    Modifier
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (bitmap != null) {

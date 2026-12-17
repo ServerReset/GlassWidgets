@@ -128,6 +128,7 @@ fun MediaScreen(
         }
     }
     var query by rememberSaveable { mutableStateOf("") }
+    var selection by remember { mutableStateOf<Set<String>>(emptySet()) }
     var viewerList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var viewerIndex by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -136,6 +137,7 @@ fun MediaScreen(
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             selected = null
+            selection = emptySet()
             if (viewerList.isNotEmpty()) {
                 val (rest, next) = viewerAfterDelete(viewerList, viewerIndex.coerceIn(0, viewerList.lastIndex))
                 viewerList = rest
@@ -198,6 +200,29 @@ fun MediaScreen(
                     }
                 }
             }
+            if (selection.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${selection.size} selected",
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { selection = emptySet() }) { Text("Cancel") }
+                    TextButton(
+                        onClick = {
+                            val uris = (glasses + recent)
+                                .filter { it.uri in selection }
+                                .map { it.uri.toUri() }
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && uris.isNotEmpty()) {
+                                val sender = MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender
+                                deleteLauncher.launch(
+                                    androidx.activity.result.IntentSenderRequest.Builder(sender).build(),
+                                )
+                            }
+                        },
+                    ) { Text("Delete") }
+                }
+            }
             if (!hasMediaPermission(context)) {
                 Card(
                     shape = TileShape,
@@ -221,15 +246,31 @@ fun MediaScreen(
                     title = "From the glasses",
                     items = matches(glasses),
                     emptyText = if (query.isBlank()) "Nothing yet. Photos and videos the glasses send land in your gallery and appear here." else "No glasses imports match \"$query\".",
-                    onOpen = { selected = it },
+                    onOpen = { item ->
+                        if (selection.isEmpty()) {
+                            selected = item
+                        } else {
+                            selection = if (item.uri in selection) selection - item.uri else selection + item.uri
+                        }
+                    },
                     columns = gridColumnsFor(adaptive.widthDp),
+                    isSelected = { it.uri in selection },
+                    onLongPress = { item -> selection = selection + item.uri },
                 )
                 MediaSection(
                     title = "Recent imports",
                     items = matches(recent),
                     emptyText = if (query.isBlank()) "No photos or videos in your gallery yet." else "No imports match \"$query\".",
-                    onOpen = { selected = it },
+                    onOpen = { item ->
+                        if (selection.isEmpty()) {
+                            selected = item
+                        } else {
+                            selection = if (item.uri in selection) selection - item.uri else selection + item.uri
+                        }
+                    },
                     columns = gridColumnsFor(adaptive.widthDp),
+                    isSelected = { it.uri in selection },
+                    onLongPress = { item -> selection = selection + item.uri },
                 )
             }
         }
@@ -293,6 +334,8 @@ private fun MediaSection(
     emptyText: String,
     onOpen: (MediaItem) -> Unit,
     columns: Int = 3,
+    isSelected: (MediaItem) -> Boolean = { false },
+    onLongPress: (MediaItem) -> Unit = {},
 ) {
     Card(
         shape = TileShape,
@@ -324,7 +367,13 @@ private fun MediaSection(
                     group.chunked(columns).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { item ->
-                            MediaTile(item = item, modifier = Modifier.weight(1f), onClick = { onOpen(item) })
+                            MediaTile(
+                                item = item,
+                                modifier = Modifier.weight(1f),
+                                selected = isSelected(item),
+                                onClick = { onOpen(item) },
+                                onLongClick = { onLongPress(item) },
+                            )
                         }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
