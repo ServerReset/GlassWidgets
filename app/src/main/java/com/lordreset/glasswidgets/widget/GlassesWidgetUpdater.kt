@@ -18,6 +18,7 @@ import com.lordreset.glasswidgets.data.SettingsStore
 import com.lordreset.glasswidgets.data.batteryLabel
 import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.hasMediaPermission
+import com.lordreset.glasswidgets.data.isStale
 import com.lordreset.glasswidgets.data.statusLine
 import java.text.DateFormat
 import java.util.Date
@@ -58,9 +59,11 @@ object GlassesWidgetUpdater {
         val importCount = status.glassesMedia.size
         views.setTextViewText(
             R.id.widget_updated,
-            "Updated ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(status.updatedAtEpochMs))}" +
-                (if (importCount > 0) " · $importCount from glasses" else "") +
-                " · Tap to open",
+            WidgetHints.updatedLine(
+                updatedLabel = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(status.updatedAtEpochMs)),
+                importCount = importCount,
+                stale = isStale(status.updatedAtEpochMs, System.currentTimeMillis()),
+            ),
         )
         views.setOnClickPendingIntent(R.id.widget_root, openAppPending(context))
         views.setOnClickPendingIntent(R.id.widget_refresh, refreshPending(context))

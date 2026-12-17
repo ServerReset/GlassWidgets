@@ -8,4 +8,11 @@ object WidgetHints {
         } else {
             "Allow media access in GlassWidgets to see imports."
         }
+
+    /** The widget's Updated line: time, glasses import count and a stale marker when old. */
+    fun updatedLine(updatedLabel: String, importCount: Int, stale: Boolean): String =
+        "Updated $updatedLabel" +
+            (if (importCount > 0) " · $importCount from glasses" else "") +
+            (if (stale) " · may be stale" else "") +
+            " · Tap to open"
 }
