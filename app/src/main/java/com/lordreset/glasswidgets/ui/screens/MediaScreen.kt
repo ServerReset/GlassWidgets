@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Delete
@@ -338,6 +339,11 @@ private fun MediaDetailSheet(item: MediaItem, onDismiss: () -> Unit, onDelete: (
                     Text("Share")
                 }
             }
+            OutlinedButton(onClick = { askGemini(context, item) }) {
+                Icon(Icons.Filled.AutoAwesome, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Ask Gemini")
+            }
             if (onDelete != null) {
                 TextButton(onClick = onDelete) {
                     Icon(
@@ -396,6 +402,18 @@ private fun requestDelete(context: Context, item: MediaItem, launch: (IntentSend
         val request = MediaStore.createDeleteRequest(context.contentResolver, listOf(Uri.parse(item.uri)))
         launch(request.intentSender)
     }
+}
+
+private fun askGemini(context: Context, item: MediaItem) {
+    val kind = if (item.isVideo) "video" else "photo"
+    val send = Intent(Intent.ACTION_SEND)
+        .setType(if (item.isVideo) "video/*" else "image/*")
+        .putExtra(Intent.EXTRA_STREAM, Uri.parse(item.uri))
+        .putExtra(Intent.EXTRA_TEXT, "What is in this $kind?")
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        .setPackage("com.google.android.apps.bard")
+    runCatching { context.startActivity(send) }
+        .onFailure { context.startActivity(Intent.createChooser(send, "Ask Gemini")) }
 }
 
 private fun shareMedia(context: Context, item: MediaItem) {
