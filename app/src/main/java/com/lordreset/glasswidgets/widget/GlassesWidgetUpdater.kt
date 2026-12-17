@@ -53,7 +53,11 @@ object GlassesWidgetUpdater {
             },
         )
         views.setTextViewText(R.id.widget_battery, batteryLabel(status.batteryLevel, status.charging))
-        views.setTextViewText(R.id.widget_connection, statusLine(status.availability, status.deviceName))
+        val lastSeen = GlassesStatusCache.lastSeenLabel(GlassesStatusCache.read(context))
+        views.setTextViewText(
+            R.id.widget_connection,
+            statusLine(status.availability, status.deviceName) + if (lastSeen.isEmpty()) "" else " · $lastSeen",
+        )
         views.setProgressBar(R.id.widget_battery_bar, 100, status.batteryLevel ?: 0, false)
 
         val importCount = status.glassesMedia.size

@@ -170,6 +170,10 @@ private fun VideoPlayerScreen(uri: String, name: String, onClose: () -> Unit) {
                             showControls = true
                             true
                         }
+                        Key.Escape -> {
+                            onClose()
+                            true
+                        }
                         else -> false
                     }
                 },
