@@ -1,6 +1,7 @@
 package com.lordreset.glasswidgets.ui.screens
 
 import android.content.Intent
+import androidx.core.net.toUri
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Visibility
@@ -260,8 +262,19 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Outlined.OpenInNew,
                     label = "Open glasses app",
-                    showDivider = false,
                     onClick = { vm.openGlassesApp(context) },
+                )
+                SettingsRow(
+                    icon = Icons.Outlined.Code,
+                    label = "Source code",
+                    showDivider = false,
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, "https://github.com/ServerReset/GlassWidgets".toUri()),
+                            )
+                        }
+                    },
                 )
             }
 
