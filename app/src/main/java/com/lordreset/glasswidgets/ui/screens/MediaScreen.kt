@@ -52,6 +52,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableFloatStateOf
@@ -129,6 +130,7 @@ fun MediaScreen(
     }
     var query by rememberSaveable { mutableStateOf("") }
     var selection by remember { mutableStateOf<Set<String>>(emptySet()) }
+    BackHandler(enabled = selection.isNotEmpty()) { selection = emptySet() }
     var viewerList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var viewerIndex by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
