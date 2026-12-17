@@ -293,10 +293,18 @@ fun SettingsScreen(
             onDismissRequest = { showHistory = false },
             confirmButton = { TextButton(onClick = { showHistory = false }) { Text("Close") } },
             dismissButton = {
-                TextButton(onClick = {
-                    NotificationHistory.clear(context)
-                    history = emptyList()
-                }) { Text("Clear") }
+                var confirmingClear by remember { mutableStateOf(false) }
+                TextButton(
+                    onClick = {
+                        if (confirmingClear) {
+                            NotificationHistory.clear(context)
+                            history = emptyList()
+                            confirmingClear = false
+                        } else {
+                            confirmingClear = true
+                        }
+                    },
+                ) { Text(if (confirmingClear) "Tap again to clear" else "Clear") }
             },
             title = { Text("Notifications") },
             text = {
