@@ -84,6 +84,7 @@ import com.lordreset.glasswidgets.data.gridColumnsFor
 import com.lordreset.glasswidgets.data.formatBytes
 import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.hasMediaPermission
+import com.lordreset.glasswidgets.data.mediaMatches
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
 import com.lordreset.glasswidgets.ui.components.LayoutMode
 import com.lordreset.glasswidgets.ui.theme.SmallTileShape
@@ -182,7 +183,7 @@ fun MediaScreen(
                 }
             } else {
                 val matches = { list: List<MediaItem> ->
-                    if (query.isBlank()) list else list.filter { it.displayName.contains(query, ignoreCase = true) }
+                    list.filter { mediaMatches(it, query) }
                 }
                 MediaSection(
                     title = "From the glasses",

@@ -1,13 +1,17 @@
 package com.lordreset.glasswidgets
 
+import com.lordreset.glasswidgets.data.MediaItem
 import com.lordreset.glasswidgets.data.formatAddedDate
 import com.lordreset.glasswidgets.data.formatBytes
 import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.gridColumnsFor
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import com.lordreset.glasswidgets.data.mediaMatches
 import java.time.Instant
 import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class MediaFormattingTest {
     @Test
@@ -43,5 +47,16 @@ class MediaFormattingTest {
         assertEquals(4, gridColumnsFor(839f))
         assertEquals(5, gridColumnsFor(840f))
         assertEquals(5, gridColumnsFor(1280f))
+    }
+
+    @Test
+    fun `search matches the name and the folder`() {
+        val item = MediaItem("content://media/external/images/media/9", false, 1, "DCIM/Glasses/", "sunset.jpg")
+        assertTrue(mediaMatches(item, "sunset"))
+        assertTrue(mediaMatches(item, "SUNSET"))
+        assertTrue(mediaMatches(item, "glasses"))
+        assertTrue(mediaMatches(item, "dcim"))
+        assertTrue(mediaMatches(item, ""))
+        assertFalse(mediaMatches(item, "camera"))
     }
 }

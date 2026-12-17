@@ -69,3 +69,9 @@ fun gridColumnsFor(widthDp: Float): Int = when {
     widthDp >= 600f -> 4
     else -> 3
 }
+
+/** Search matches the file name or where it lives; a blank query matches everything. */
+fun mediaMatches(item: MediaItem, query: String): Boolean =
+    query.isBlank() ||
+        item.displayName.contains(query, ignoreCase = true) ||
+        item.relativePath.contains(query, ignoreCase = true)
