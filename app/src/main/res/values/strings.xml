@@ -8,4 +8,12 @@
     <string name="shortcut_media_long">Photos and videos from the glasses</string>
     <string name="shortcut_gemini">Ask Gemini</string>
     <string name="shortcut_gemini_long">Hand a question to Gemini</string>
+    <string name="widget_refresh">↻</string>
+    <string name="widget_battery_unknown">–</string>
+    <string name="widget_not_connected">Not connected</string>
+    <string name="widget_no_imports">No imports yet</string>
+    <string name="widget_video_badge">▶</string>
+    <string name="widget_tap_to_open">Tap to open</string>
+    <string name="widget_speak">Speak</string>
+    <string name="widget_gemini">Gemini</string>
 </resources>
