@@ -215,10 +215,14 @@ fun MediaScreen(
                     )
                     TextButton(
                         onClick = {
-                            val all = (glasses + recent).map { it.uri }.toSet()
-                            selection = if (selection.size == all.size) emptySet() else all
+                            // Select what is visible: with a search active that is the matches only.
+                            val all = (glasses + recent).filter { mediaMatches(it, query) }.map { it.uri }.toSet()
+                            selection = if (selection.isNotEmpty() && selection.size == all.size) emptySet() else all
                         },
-                    ) { Text(if ((glasses + recent).size == selection.size && selection.isNotEmpty()) "None" else "All") }
+                    ) {
+                        val selectable = (glasses + recent).count { mediaMatches(it, query) }
+                        Text(if (selection.isNotEmpty() && selection.size == selectable) "None" else "All")
+                    }
                     TextButton(onClick = { selection = emptySet() }) { Text("Cancel") }
                     TextButton(
                         onClick = {

@@ -640,7 +640,11 @@ fun MediaTile(
         if (bitmap != null) {
             Image(
                 bitmap.asImageBitmap(),
-                contentDescription = item?.displayName ?: "Import",
+                contentDescription = when {
+                    item == null -> "Import"
+                    item.isVideo -> "Video import: ${item.displayName}"
+                    else -> "Photo import: ${item.displayName}"
+                },
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
