@@ -14,6 +14,17 @@ class MediaModelTest {
         MediaItem("content://media/external/${if (video) "video" else "images"}/media/$name", video, date, path, name)
 
     @Test
+    fun `recent media merges images and videos newest first and caps`() {
+        val img1 = item("img1.jpg", 30)
+        val img2 = item("img2.jpg", 10)
+        val vid = item("vid.mp4", 20, video = true)
+        assertEquals(listOf(img1, vid, img2), mergeRecent(listOf(img1, img2), listOf(vid), limit = 10))
+        assertEquals(listOf(img1, vid), mergeRecent(listOf(img1, img2), listOf(vid), limit = 2))
+        assertEquals(emptyList<MediaItem>(), mergeRecent(emptyList(), emptyList(), limit = 3))
+        assertEquals(emptyList<MediaItem>(), mergeRecent(listOf(img1), listOf(vid), limit = 0))
+    }
+
+    @Test
     fun `glasses imports are not repeated in the recent list`() {
         val glasses = listOf(item("from_glasses.jpg", 200, path = "DCIM/Glasses/"))
         val camera = item("camera.jpg", 100)
