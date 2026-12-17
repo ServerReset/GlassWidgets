@@ -41,7 +41,7 @@ enum class PillTone { NEUTRAL, GOOD, BUSY, DANGER }
 
 /** Status is always text + a dot, never colour alone. */
 @Composable
-fun StatusPill(text: String, tone: PillTone = PillTone.NEUTRAL, modifier: Modifier = Modifier) {
+fun StatusPill(text: String, modifier: Modifier = Modifier, tone: PillTone = PillTone.NEUTRAL) {
     val colors = MaterialTheme.colorScheme
     val (container, content) = when (tone) {
         PillTone.NEUTRAL -> colors.surfaceVariant to colors.onSurfaceVariant
