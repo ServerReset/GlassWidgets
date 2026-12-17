@@ -105,6 +105,7 @@ import com.lordreset.glasswidgets.audio.GlassesSpeech
 import com.lordreset.glasswidgets.audio.GlassesSpeaker
 import com.lordreset.glasswidgets.data.FrameChoice
 import com.lordreset.glasswidgets.data.GlassesAvailability
+import com.lordreset.glasswidgets.data.diagnosticsLines
 import com.lordreset.glasswidgets.data.GlassesStatus
 import com.lordreset.glasswidgets.data.MediaItem
 import com.lordreset.glasswidgets.data.MediaRepository
@@ -464,16 +465,11 @@ private fun DiagnosticsDialog(
             val updatedLabel = timeLabel(status?.updatedAtEpochMs)
             TextButton(
                     onClick = {
-                        val lines = listOf(
-                            "Device: ${status?.deviceName ?: "None reported"}",
-                            "Availability: ${availabilityLabel(status?.availability ?: GlassesAvailability.DISCONNECTED)}",
-                            "Battery: ${batteryLabel(status?.batteryLevel, status?.charging)}",
-                            "Audio: ${status?.audioDeviceNames?.joinToString(", ")?.ifBlank { null } ?: "None reported"}",
-                            "Capabilities: ${capabilityLabel(status?.capabilityNames.orEmpty()).ifBlank { "None reported" }}",
-                            "Projected service: ${if (projectedServiceAvailable) "Available" else "Not on this phone"}",
-                            "Updated: $updatedLabel",
+                        clipboard.setText(
+                            AnnotatedString(
+                                diagnosticsLines(status, projectedServiceAvailable, updatedLabel).joinToString("\n"),
+                            ),
                         )
-                        clipboard.setText(AnnotatedString(lines.joinToString("\n")))
                         copied = true
                     },
                 ) { Text(if (copied) "Copied" else "Copy") }
