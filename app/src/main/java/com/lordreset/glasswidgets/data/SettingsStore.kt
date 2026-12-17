@@ -17,6 +17,7 @@ data class AppSettings(
     val dynamicColor: Boolean = true,
     val font: FontChoice = FontChoice.SYSTEM,
     val frame: FrameChoice = FrameChoice.GENTLE_MONSTER,
+    val mediaSort: MediaSort = MediaSort.NEWEST,
 )
 
 /** SharedPreferences-backed app appearance settings; the single source of truth is a StateFlow. */
@@ -33,6 +34,7 @@ class SettingsStore(context: Context) {
             putBoolean(KEY_DYNAMIC, next.dynamicColor)
             putString(KEY_FONT, next.font.name)
             putString(KEY_FRAME, next.frame.name)
+            putString(KEY_SORT, next.mediaSort.name)
         }
     }
 
@@ -41,6 +43,7 @@ class SettingsStore(context: Context) {
         dynamicColor = prefs.getBoolean(KEY_DYNAMIC, true),
         font = prefs.getString(KEY_FONT, null)?.let { runCatching { FontChoice.valueOf(it) }.getOrNull() } ?: FontChoice.SYSTEM,
         frame = prefs.getString(KEY_FRAME, null)?.let { runCatching { FrameChoice.valueOf(it) }.getOrNull() } ?: FrameChoice.GENTLE_MONSTER,
+        mediaSort = prefs.getString(KEY_SORT, null)?.let { runCatching { MediaSort.valueOf(it) }.getOrNull() } ?: MediaSort.NEWEST,
     )
 
     private companion object {
@@ -49,5 +52,6 @@ class SettingsStore(context: Context) {
         const val KEY_DYNAMIC = "dynamic_color"
         const val KEY_FONT = "font"
         const val KEY_FRAME = "frame"
+        const val KEY_SORT = "media_sort"
     }
 }

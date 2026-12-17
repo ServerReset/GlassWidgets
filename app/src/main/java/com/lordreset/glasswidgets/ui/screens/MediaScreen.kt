@@ -103,6 +103,8 @@ fun MediaScreen(
     onRequestPermissions: () -> Unit,
     initialItemUri: String? = null,
     onInitialItemConsumed: () -> Unit = {},
+    sortOrder: MediaSort = MediaSort.NEWEST,
+    onSortChange: (MediaSort) -> Unit = {},
 ) {
     val status = vm.status
     val context = LocalContext.current
@@ -118,7 +120,6 @@ fun MediaScreen(
         }
     }
     var query by rememberSaveable { mutableStateOf("") }
-    var sortOrder by rememberSaveable { mutableStateOf(MediaSort.NEWEST) }
     var viewerList by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var viewerIndex by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -177,7 +178,7 @@ fun MediaScreen(
                         },
                         singleLine = true,
                     )
-                    IconButton(onClick = { sortOrder = sortOrder.next() }) {
+                    IconButton(onClick = { onSortChange(sortOrder.next()) }) {
                         Icon(
                             Icons.Filled.SwapVert,
                             contentDescription = when (sortOrder) {

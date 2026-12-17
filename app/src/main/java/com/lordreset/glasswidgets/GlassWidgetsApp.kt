@@ -211,6 +211,8 @@ fun GlassWidgetsApp(
                     onRequestPermissions = requestPermissions,
                     initialItemUri = pendingMediaUri,
                     onInitialItemConsumed = { pendingMediaUri = null },
+                    sortOrder = settings.mediaSort,
+                    onSortChange = { order -> vm.updateSettings { it.copy(mediaSort = order) } },
                 )
                 else -> SettingsScreen(
                     vm = vm,
