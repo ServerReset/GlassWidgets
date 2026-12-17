@@ -86,3 +86,10 @@ Lessons earned while building GlassWidgets (see the build-android-material3 skil
   `emulator -version` first.
 - Samsung companion (`com.samsung.wearable.armanager`) support is implemented
   and only statically verified; it needs a Galaxy device.
+
+### Emulator repair: wiped AVD data
+After a long session of hard kills the Bloo17 guest data went corrupt
+(launcher ANR loops right after boot, apps vanishing, adb offline). A
+`-wipe-data` boot fixed it: the launcher came up healthy and installs worked.
+The 960dp widget thumbnail taps still do not launch the app on a clean AVD
+(works at 420dpi), so that is the launcher widget host, not stale state.
