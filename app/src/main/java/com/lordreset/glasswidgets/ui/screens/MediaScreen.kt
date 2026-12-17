@@ -680,6 +680,14 @@ private fun MediaViewer(
                         Spacer(Modifier.width(6.dp))
                         Text("Share")
                     }
+                    Spacer(Modifier.width(8.dp))
+                    IconButton(onClick = { askGemini(context, item) }) {
+                        Icon(
+                            Icons.Filled.AutoAwesome,
+                            contentDescription = "Ask Gemini",
+                            tint = Color.White.copy(alpha = 0.8f),
+                        )
+                    }
                     if (onDelete != null) {
                         Spacer(Modifier.width(8.dp))
                         IconButton(onClick = onDelete) {
