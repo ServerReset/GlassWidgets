@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -425,6 +426,7 @@ private fun VoiceCard(status: GlassesStatus?) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     enabled = listening || speech.isAvailable(),
+                    modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         if (listening) {
                             recognizer?.stopListening()
@@ -447,6 +449,7 @@ private fun VoiceCard(status: GlassesStatus?) {
                 }
                 val speaking by speaker.speaking.collectAsStateWithLifecycle()
                 OutlinedButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         if (speaking) {
                             speaker.stop()
