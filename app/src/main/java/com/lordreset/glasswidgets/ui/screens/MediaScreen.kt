@@ -85,6 +85,7 @@ import com.lordreset.glasswidgets.data.formatBytes
 import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.hasMediaPermission
 import com.lordreset.glasswidgets.data.mediaMatches
+import com.lordreset.glasswidgets.data.viewerAfterDelete
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
 import com.lordreset.glasswidgets.ui.components.LayoutMode
 import com.lordreset.glasswidgets.ui.theme.SmallTileShape
@@ -121,6 +122,11 @@ fun MediaScreen(
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             selected = null
+            if (viewerList.isNotEmpty()) {
+                val (rest, next) = viewerAfterDelete(viewerList, viewerIndex.coerceIn(0, viewerList.lastIndex))
+                viewerList = rest
+                viewerIndex = next
+            }
             vm.refresh(scope)
         }
     }

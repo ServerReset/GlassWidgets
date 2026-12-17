@@ -75,3 +75,9 @@ fun mediaMatches(item: MediaItem, query: String): Boolean =
     query.isBlank() ||
         item.displayName.contains(query, ignoreCase = true) ||
         item.relativePath.contains(query, ignoreCase = true)
+
+/** Viewer state after deleting the item at [index]: the remaining items and a clamped index. */
+fun viewerAfterDelete(items: List<MediaItem>, index: Int): Pair<List<MediaItem>, Int> {
+    val rest = items.filterIndexed { i, _ -> i != index }
+    return rest to index.coerceIn(0, rest.lastIndex.coerceAtLeast(0))
+}

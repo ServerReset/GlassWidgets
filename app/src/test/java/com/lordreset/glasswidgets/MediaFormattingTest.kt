@@ -6,6 +6,7 @@ import com.lordreset.glasswidgets.data.formatBytes
 import com.lordreset.glasswidgets.data.formatDuration
 import com.lordreset.glasswidgets.data.gridColumnsFor
 import com.lordreset.glasswidgets.data.mediaMatches
+import com.lordreset.glasswidgets.data.viewerAfterDelete
 import java.time.Instant
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
@@ -58,5 +59,16 @@ class MediaFormattingTest {
         assertTrue(mediaMatches(item, "dcim"))
         assertTrue(mediaMatches(item, ""))
         assertFalse(mediaMatches(item, "camera"))
+    }
+
+    @Test
+    fun `viewer delete removes the item and clamps the index`() {
+        val a = MediaItem("u1", false, 3, "p", "a.jpg")
+        val b = MediaItem("u2", false, 2, "p", "b.jpg")
+        val c = MediaItem("u3", false, 1, "p", "c.jpg")
+        assertEquals(listOf(b, c) to 0, viewerAfterDelete(listOf(a, b, c), 0))
+        assertEquals(listOf(a, c) to 1, viewerAfterDelete(listOf(a, b, c), 1))
+        assertEquals(listOf(a, b) to 1, viewerAfterDelete(listOf(a, b, c), 2))
+        assertEquals(emptyList<MediaItem>() to 0, viewerAfterDelete(listOf(a), 0))
     }
 }
