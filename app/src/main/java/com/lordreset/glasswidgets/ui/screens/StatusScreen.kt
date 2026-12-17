@@ -88,9 +88,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -456,8 +458,34 @@ private fun DiagnosticsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
-        dismissButton = { TextButton(onClick = onRefresh) { Text("Refresh") } },
-        title = { Text("Diagnostics") },
+        dismissButton = {
+            val clipboard = LocalClipboardManager.current
+            var copied by remember { mutableStateOf(false) }
+            val updatedLabel = timeLabel(status?.updatedAtEpochMs)
+            TextButton(
+                    onClick = {
+                        val lines = listOf(
+                            "Device: ${status?.deviceName ?: "None reported"}",
+                            "Availability: ${availabilityLabel(status?.availability ?: GlassesAvailability.DISCONNECTED)}",
+                            "Battery: ${batteryLabel(status?.batteryLevel, status?.charging)}",
+                            "Audio: ${status?.audioDeviceNames?.joinToString(", ")?.ifBlank { null } ?: "None reported"}",
+                            "Capabilities: ${capabilityLabel(status?.capabilityNames.orEmpty()).ifBlank { "None reported" }}",
+                            "Projected service: ${if (projectedServiceAvailable) "Available" else "Not on this phone"}",
+                            "Updated: $updatedLabel",
+                        )
+                        clipboard.setText(AnnotatedString(lines.joinToString("\n")))
+                        copied = true
+                    },
+                ) { Text(if (copied) "Copied" else "Copy") }
+        },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Diagnostics", modifier = Modifier.weight(1f))
+                IconButton(onClick = onRefresh) {
+                    Icon(Icons.Filled.Refresh, contentDescription = "Refresh")
+                }
+            }
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 DiagnosticLine("Device", status?.deviceName ?: "None reported")
