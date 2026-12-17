@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.outlined.AccessibilityNew
@@ -480,6 +481,8 @@ private fun DiagnosticsDialog(
     onDismiss: () -> Unit,
     onRefresh: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val updatedLabel = timeLabel(status?.updatedAtEpochMs)
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
@@ -503,6 +506,16 @@ private fun DiagnosticsDialog(
                 Text("Diagnostics", modifier = Modifier.weight(1f))
                 IconButton(onClick = onRefresh) {
                     Icon(Icons.Filled.Refresh, contentDescription = "Refresh")
+                }
+                IconButton(
+                    onClick = {
+                        val report = diagnosticsLines(status, projectedServiceAvailable, updatedLabel)
+                            .joinToString("\n")
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report)
+                        context.startActivity(Intent.createChooser(send, "Share diagnostics"))
+                    },
+                ) {
+                    Icon(Icons.Filled.Share, contentDescription = "Share report")
                 }
             }
         },
