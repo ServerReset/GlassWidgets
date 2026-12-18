@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.lordreset.glasswidgets.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
@@ -346,7 +347,7 @@ fun SettingsScreen(
             SettingsSectionTitle("About")
             SettingsGroup {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("GlassWidgets ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
+                    Text("${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
                     Text(
                         "Status widget companion for the Google Intelligent Eyewear. Battery, connection and imports come from Android XR's projected service; nothing is simulated.",
                         style = MaterialTheme.typography.bodyMedium,

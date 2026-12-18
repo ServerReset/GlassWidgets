@@ -96,6 +96,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -247,7 +248,7 @@ private fun GlassesHeader(status: GlassesStatus?, refreshing: Boolean, onRefresh
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "GlassWidgets",
+                stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
@@ -397,11 +398,22 @@ private fun VoiceCard(status: GlassesStatus?) {
     var listening by remember { mutableStateOf(false) }
     var transcript by remember { mutableStateOf("") }
     var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+    val connected = status?.availability == GlassesAvailability.CONNECTED ||
+        status?.availability == GlassesAvailability.IN_USE
     DisposableEffect(Unit) {
         speaker.start()
         onDispose {
             recognizer?.destroy()
             speaker.shutdown()
+        }
+    }
+    // Never listen through the phone's mic behind the user's back: if the
+    // glasses drop, stop the recognizer and drop any transcript.
+    LaunchedEffect(connected) {
+        if (!connected) {
+            recognizer?.stopListening()
+            listening = false
+            transcript = ""
         }
     }
     Card(
@@ -411,23 +423,29 @@ private fun VoiceCard(status: GlassesStatus?) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Voice", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Speech from the glasses mic, spoken back through the glasses.",
+                if (!connected) {
+                    "Connect your glasses to use the glasses mic and speaker."
+                } else {
+                    "Speech from the glasses mic, spoken back through the glasses."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            val audioDevices = status?.audioDeviceNames.orEmpty()
-            Text(
-                if (audioDevices.isEmpty()) {
-                    "Using this phone\'s speaker and microphone."
-                } else {
-                    "Audio · ${audioDevices.joinToString(" · ")}"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (connected) {
+                val audioDevices = status?.audioDeviceNames.orEmpty()
+                Text(
+                    if (audioDevices.isEmpty()) {
+                        "Using this phone\'s speaker and microphone."
+                    } else {
+                        "Audio · ${audioDevices.joinToString(" · ")}"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    enabled = listening || speech.isAvailable(),
+                    enabled = connected && (listening || speech.isAvailable()),
                     modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         if (listening) {
@@ -451,6 +469,7 @@ private fun VoiceCard(status: GlassesStatus?) {
                 }
                 val speaking by speaker.speaking.collectAsStateWithLifecycle()
                 OutlinedButton(
+                    enabled = connected,
                     modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         if (speaking) {
@@ -465,7 +484,7 @@ private fun VoiceCard(status: GlassesStatus?) {
                     Text(if (speaking) "Stop" else "Speak")
                 }
             }
-            if (transcript.isNotBlank()) {
+            if (connected && transcript.isNotBlank()) {
                 Text(transcript, style = MaterialTheme.typography.bodyMedium)
             }
             if (!speech.isAvailable()) {
