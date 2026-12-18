@@ -83,6 +83,7 @@ import com.lordreset.glasswidgets.ui.screens.MediaScreen
 import com.lordreset.glasswidgets.ui.screens.SettingsScreen
 import com.lordreset.glasswidgets.ui.screens.ShortcutsDialog
 import com.lordreset.glasswidgets.ui.screens.StatusScreen
+import com.lordreset.glasswidgets.util.AppLog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -126,7 +127,8 @@ fun GlassWidgetsApp(
             add(Manifest.permission.RECORD_AUDIO)
         }.toTypedArray()
     }
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        AppLog.i("Permissions", "result: ${granted.entries.joinToString { "${it.key.substringAfterLast('.')}=${it.value}" }}")
         vm.refresh(scope)
     }
     val requestPermissions: () -> Unit = {
@@ -147,15 +149,18 @@ fun GlassWidgetsApp(
     LaunchedEffect(shortcutAction) {
         when (shortcutAction) {
             "capture" -> {
+                AppLog.i("Shortcut", "capture")
                 vm.captureFromGlasses(scope, lifecycleOwner)
                 onShortcutConsumed()
             }
             "media" -> {
+                AppLog.i("Shortcut", "media $shortcutMediaUri")
                 pendingMediaUri = shortcutMediaUri
                 tab = 1
                 onShortcutConsumed()
             }
             "gemini" -> {
+                AppLog.i("Shortcut", "gemini")
                 vm.askGemini(context, null)
                 onShortcutConsumed()
             }
@@ -164,13 +169,17 @@ fun GlassWidgetsApp(
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) vm.refresh(scope)
+            if (event == Lifecycle.Event.ON_RESUME) {
+                AppLog.d("Lifecycle", "resumed; refreshing")
+                vm.refresh(scope)
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(tab) {
+        AppLog.d("Nav", "tab=$tab (${destinations.getOrNull(tab)?.label})")
         if (tab != 0) return@LaunchedEffect
         vm.refresh(scope)
         while (isActive) {

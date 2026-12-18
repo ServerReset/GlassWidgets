@@ -129,6 +129,7 @@ import com.lordreset.glasswidgets.data.statusSpeech
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
 import com.lordreset.glasswidgets.ui.components.AnimatedAlertDialog
 import com.lordreset.glasswidgets.ui.components.EmphasizedDecelerate
+import com.lordreset.glasswidgets.util.AppLog
 import com.lordreset.glasswidgets.ui.components.LayoutMode
 import com.lordreset.glasswidgets.ui.components.PillTone
 import com.lordreset.glasswidgets.ui.components.SettingsGroup
@@ -161,6 +162,7 @@ fun StatusScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     var showDiagnostics by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var showLog by remember { mutableStateOf(false) }
     val openCompanion = { vm.openGlassesApp(context) }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -237,8 +239,13 @@ fun StatusScreen(
         companion = vm.companionPackage(),
         onDismiss = { showDiagnostics = false },
         onRefresh = { vm.refresh(scope) },
+        onOpenLogs = {
+            showDiagnostics = false
+            showLog = true
+        },
     )
     AboutDialog(visible = showAbout, status = status, onDismiss = { showAbout = false })
+    LogDialog(visible = showLog, onDismiss = { showLog = false })
 }
 
 /** The companion-style header: big title, real glasses photo, name and battery. */
@@ -456,16 +463,18 @@ private fun VoiceCard(status: GlassesStatus?) {
                     modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         if (listening) {
+                            AppLog.i("Voice", "stop requested")
                             recognizer?.stopListening()
                             listening = false
                         } else {
+                            AppLog.i("Voice", "listen start (glasses connected=$connected)")
                             recognizer?.destroy()
                             recognizer = speech.start(
-                                onReady = { listening = true },
-                                onPartial = { transcript = it },
-                                onResult = { transcript = it; listening = false },
-                                onError = { transcript = it; listening = false },
-                                onDone = { listening = false },
+                                onReady = { listening = true; AppLog.d("Voice", "listening") },
+                                onPartial = { transcript = it; AppLog.v("Voice", "partial: ${it.take(80)}") },
+                                onResult = { transcript = it; listening = false; AppLog.i("Voice", "result: ${it.take(120)}") },
+                                onError = { transcript = it; listening = false; AppLog.w("Voice", "error: $it") },
+                                onDone = { listening = false; AppLog.d("Voice", "done") },
                             )
                         }
                     },
@@ -480,9 +489,12 @@ private fun VoiceCard(status: GlassesStatus?) {
                     modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         if (speaking) {
+                            AppLog.d("Voice", "speak stop")
                             speaker.stop()
                         } else {
-                            speaker.speak(statusSpeech(status ?: GlassesStatus()))
+                            val line = statusSpeech(status ?: GlassesStatus())
+                            AppLog.i("Voice", "speak: ${line.take(120)}")
+                            speaker.speak(line)
                         }
                     },
                 ) {
@@ -513,6 +525,7 @@ private fun DiagnosticsDialog(
     companion: String? = null,
     onDismiss: () -> Unit,
     onRefresh: () -> Unit,
+    onOpenLogs: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val updatedLabel = timeLabel(status?.updatedAtEpochMs)
@@ -524,7 +537,9 @@ private fun DiagnosticsDialog(
             val clipboard = LocalClipboardManager.current
             var copied by remember { mutableStateOf(false) }
             val updatedLabel = timeLabel(status?.updatedAtEpochMs)
-            TextButton(
+            Row {
+                TextButton(onClick = onOpenLogs) { Text("Logs") }
+                TextButton(
                     onClick = {
                         clipboard.setText(
                             AnnotatedString(
@@ -534,6 +549,7 @@ private fun DiagnosticsDialog(
                         copied = true
                     },
                 ) { Text(if (copied) "Copied" else "Copy") }
+            }
         },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {

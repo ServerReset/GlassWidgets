@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
                 runCatching {
                     displayController = androidx.xr.projected.ProjectedDisplayController.create(this@MainActivity)
                     displayController?.addPresentationModeChangedListener { flags ->
-                        android.util.Log.d("GlassWidgets", "presentation mode: $flags")
+                        com.lordreset.glasswidgets.util.AppLog.d("Display", "presentation mode: $flags")
                     }
                 }
             }
@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
                     val compat = ProjectedActivityCompat.create(this@MainActivity)
                     try {
                         compat.projectedInputEvents.collect { event ->
+                            com.lordreset.glasswidgets.util.AppLog.d("Input", "projected input: ${event.inputAction}")
                             if (event.inputAction == ProjectedInputEvent.ProjectedInputAction.TOGGLE_APP_CAMERA) {
                                 shortcutAction = "capture"
                             }

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
+import com.lordreset.glasswidgets.util.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -91,9 +92,13 @@ object UpdateChecker {
 
     suspend fun check(context: Context, currentVersion: String, force: Boolean = false): Result =
         withContext(Dispatchers.IO) {
-            if (fromPlayStore(context)) return@withContext Result.UpToDate
+            if (fromPlayStore(context)) {
+                AppLog.d("Update", "skip: installed from Play")
+                return@withContext Result.UpToDate
+            }
             val now = System.currentTimeMillis()
             if (shouldSkip(now, lastCheckedAt(context), snoozeUntil(context), force)) {
+                AppLog.d("Update", "skip: debounce/snooze (force=$force)")
                 return@withContext Result.Skipped
             }
             val release = fetchLatest()
@@ -114,7 +119,9 @@ object UpdateChecker {
             readTimeout = 15_000
         }
         try {
-            if (conn.responseCode != 200) return@runCatching null
+            val code = conn.responseCode
+            AppLog.d("Update", "GET $REPO releases/latest -> HTTP $code")
+            if (code != 200) return@runCatching null
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
             val assets = json.optJSONArray("assets") ?: return@runCatching null
             var apk: JSONObject? = null
@@ -127,7 +134,10 @@ object UpdateChecker {
                     break
                 }
             }
-            val asset = apk ?: return@runCatching null
+            val asset = apk ?: run {
+                AppLog.w("Update", "no ready $APK_ASSET_SUFFIX asset on ${json.optString("tag_name")}")
+                return@runCatching null
+            }
             RemoteRelease(
                 tag = json.optString("tag_name"),
                 name = json.optString("name").ifBlank { json.optString("tag_name") },
@@ -138,7 +148,7 @@ object UpdateChecker {
         } finally {
             conn.disconnect()
         }
-    }.getOrNull()
+    }.onFailure { AppLog.e("Update", "fetchLatest failed", it) }.getOrNull()
 
     /** Downloads [url] into cacheDir/updates, reporting 0..100 percent. Returns the file. */
     suspend fun downloadApk(
@@ -154,7 +164,9 @@ object UpdateChecker {
             readTimeout = 60_000
         }
         try {
-            check(conn.responseCode in 200..299) { "Download failed (${conn.responseCode})" }
+            val code = conn.responseCode
+            AppLog.d("Update", "download HTTP $code · length=${conn.contentLengthLong}")
+            check(code in 200..299) { "Download failed ($code)" }
             val total = conn.contentLengthLong.coerceAtLeast(1L)
             conn.inputStream.use { input ->
                 out.outputStream().use { output ->
@@ -172,6 +184,7 @@ object UpdateChecker {
         } finally {
             conn.disconnect()
         }
+        AppLog.d("Update", "download finished: ${out.length()} bytes")
         out
     }
 
@@ -181,6 +194,7 @@ object UpdateChecker {
             setDataAndType(uri, "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+        AppLog.i("Update", "handing $uri to the system installer")
         context.startActivity(intent)
     }
 
