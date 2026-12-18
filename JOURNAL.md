@@ -93,3 +93,26 @@ After a long session of hard kills the Bloo17 guest data went corrupt
 `-wipe-data` boot fixed it: the launcher came up healthy and installs worked.
 The 960dp widget thumbnail taps still do not launch the app on a clean AVD
 (works at 420dpi), so that is the launcher widget host, not stale state.
+
+## 2026-12-17 - CI releases + in-app updater, end to end
+
+The release pipeline now builds every APK in GitHub Actions and the app
+updates itself from those releases. Things that broke on the way and now
+live in the build-android-material3 skill:
+
+- `android-actions/setup-android@v3` fails on current runners: it runs
+  `sdkmanager tools`, a package that no longer exists. The runner image
+  already has a licensed SDK - drop the action.
+- CI signing failed with `KeytoolException: ... Tag number over 30 is not
+  supported` and `Failed to read key  from store` (empty alias): the
+  repository secrets were empty/corrupt. Re-set keystore/password/alias
+  secrets from the known-good keystore via the sealed-box API.
+- The in-app check showed "Couldn't reach GitHub" while the same URL worked
+  with a token: the repo was private and unauthenticated requests get 404.
+  Made ServerReset/GlassWidgets public (Adi approved) - all his other repos
+  are public too.
+- Debug-signed builds cannot update over release-signed ones
+  (INSTALL_FAILED_UPDATE_INCOMPATIBLE). Verified the loop with a
+  release-signed 1.1.89: Settings showed "v1.1.90 available", Download &
+  install handed the APK to the system installer, and after Update
+  `dumpsys package` reported versionName=1.1.90 versionCode=92.
