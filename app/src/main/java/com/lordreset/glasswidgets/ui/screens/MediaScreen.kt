@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
@@ -48,6 +47,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -198,18 +200,26 @@ fun MediaScreen(
                         },
                         singleLine = true,
                     )
-                    IconButton(onClick = { onSortChange(sortOrder.next()) }) {
-                        Icon(
-                            Icons.Filled.SwapVert,
-                            contentDescription = when (sortOrder) {
-                                MediaSort.NEWEST -> "Sorted newest first"
-                                MediaSort.OLDEST -> "Sorted oldest first"
-                                MediaSort.NAME -> "Sorted by name"
-                            },
-                        )
-                    }
                     IconButton(onClick = { vm.refresh(scope) }) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Refresh imports")
+                    }
+                }
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    val options = MediaSort.entries
+                    options.forEachIndexed { index, sort ->
+                        SegmentedButton(
+                            selected = sortOrder == sort,
+                            onClick = { onSortChange(sort) },
+                            shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                        ) {
+                            Text(
+                                when (sort) {
+                                    MediaSort.NEWEST -> "Newest"
+                                    MediaSort.OLDEST -> "Oldest"
+                                    MediaSort.NAME -> "Name"
+                                },
+                            )
+                        }
                     }
                 }
             }

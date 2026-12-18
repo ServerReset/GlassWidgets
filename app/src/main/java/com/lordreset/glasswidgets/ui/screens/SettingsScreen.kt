@@ -12,16 +12,19 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Keyboard
@@ -33,6 +36,8 @@ import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -223,18 +228,31 @@ fun SettingsScreen(
                         Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.padding(end = 18.dp))
                         Text("Eyewear shown", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     }
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         val options = listOf(
                             FrameChoice.GENTLE_MONSTER to "Gentle Monster",
                             FrameChoice.WARBY_PARKER to "Warby Parker",
                             FrameChoice.GENERIC to "Generic",
                         )
-                        options.forEachIndexed { index, (choice, label) ->
-                            SegmentedButton(
+                        options.forEach { (choice, label) ->
+                            FilterChip(
                                 selected = settings.frame == choice,
                                 onClick = { vm.updateSettings { it.copy(frame = choice) } },
-                                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                                label = { Text(label) },
+                                label = { Text(label, maxLines = 1) },
+                                leadingIcon = if (settings.frame == choice) {
+                                    {
+                                        Icon(
+                                            Icons.Filled.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
                             )
                         }
                     }
