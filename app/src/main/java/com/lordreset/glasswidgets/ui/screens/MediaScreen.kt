@@ -54,6 +54,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.getValue
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -577,6 +580,11 @@ private fun MediaViewer(
     val item = items[index]
     val bitmap = rememberMediaThumbnail(item, sizePx = 1280)
     var scale by remember(item.uri) { mutableFloatStateOf(1f) }
+    val animatedScale by animateFloatAsState(
+        targetValue = scale,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "zoom",
+    )
     var offset by remember(item.uri) { mutableStateOf(Offset.Zero) }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -673,8 +681,8 @@ private fun MediaViewer(
                                 )
                             }
                             .graphicsLayer {
-                                scaleX = scale
-                                scaleY = scale
+                                scaleX = animatedScale
+                                scaleY = animatedScale
                                 translationX = offset.x
                                 translationY = offset.y
                             },

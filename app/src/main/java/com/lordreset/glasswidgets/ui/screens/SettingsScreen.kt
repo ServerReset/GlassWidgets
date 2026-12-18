@@ -3,6 +3,12 @@ package com.lordreset.glasswidgets.ui.screens
 import android.content.Intent
 import androidx.core.net.toUri
 import android.os.Build
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +32,6 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -64,7 +69,9 @@ import com.lordreset.glasswidgets.audio.GlassesSpeaker
 import com.lordreset.glasswidgets.notifications.NotificationHistory
 import com.lordreset.glasswidgets.notifications.NotificationSpeechSettings
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
+import com.lordreset.glasswidgets.ui.components.AnimatedAlertDialog
 import com.lordreset.glasswidgets.ui.components.LayoutMode
+import com.lordreset.glasswidgets.ui.components.MotionShort
 import com.lordreset.glasswidgets.ui.components.SettingsGroup
 import com.lordreset.glasswidgets.ui.components.SettingsRow
 import com.lordreset.glasswidgets.ui.components.SettingsSectionTitle
@@ -293,14 +300,23 @@ fun SettingsScreen(
                     showDivider = false,
                     onClick = { vm.checkForUpdates(force = true) },
                     trailing = {
-                        Text(
-                            updateStatusLabel(vm.updateState),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        AnimatedContent(
+                            targetState = updateStatusLabel(vm.updateState),
+                            transitionSpec = {
+                                fadeIn(tween(MotionShort)).togetherWith(fadeOut(tween(MotionShort)))
+                            },
+                            label = "updateLabel",
+                        ) { label ->
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     },
                 )
-                when (val state = vm.updateState) {
+                Column(Modifier.animateContentSize()) {
+                    when (val state = vm.updateState) {
                     is AppUpdateState.Available -> Column(
                         Modifier.padding(horizontal = 20.dp).padding(bottom = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -342,6 +358,7 @@ fun SettingsScreen(
                     )
                     else -> Unit
                 }
+                }
             }
 
             SettingsSectionTitle("About")
@@ -367,9 +384,9 @@ fun SettingsScreen(
         }
     }
 
-    if (showHistory) {
-        AlertDialog(
-            onDismissRequest = { showHistory = false },
+    AnimatedAlertDialog(
+        visible = showHistory,
+        onDismissRequest = { showHistory = false },
             confirmButton = { TextButton(onClick = { showHistory = false }) { Text("Close") } },
             dismissButton = {
                 var confirmingClear by remember { mutableStateOf(false) }
@@ -436,5 +453,4 @@ fun SettingsScreen(
                 }
             },
         )
-    }
 }

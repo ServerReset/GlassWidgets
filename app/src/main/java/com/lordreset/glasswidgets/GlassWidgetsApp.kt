@@ -7,6 +7,17 @@ import android.view.KeyEvent
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -61,7 +73,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lordreset.glasswidgets.ui.components.EmphasizedAccelerate
+import com.lordreset.glasswidgets.ui.components.EmphasizedDecelerate
 import com.lordreset.glasswidgets.ui.components.LayoutMode
+import com.lordreset.glasswidgets.ui.components.MotionMedium
+import com.lordreset.glasswidgets.ui.components.MotionShort
 import com.lordreset.glasswidgets.ui.components.rememberAdaptiveState
 import com.lordreset.glasswidgets.ui.screens.MediaScreen
 import com.lordreset.glasswidgets.ui.screens.SettingsScreen
@@ -193,33 +209,50 @@ fun GlassWidgetsApp(
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            when (tab) {
-                0 -> StatusScreen(
-                    vm = vm,
-                    adaptive = adaptive,
-                    onRequestPermissions = requestPermissions,
-                    onOpenMedia = { item ->
-                        pendingMediaUri = item?.uri
-                        tab = 1
-                    },
-                    onOpenSettings = { tab = 2 },
-                    frame = settings.frame,
-                )
-                1 -> MediaScreen(
-                    vm = vm,
-                    adaptive = adaptive,
-                    onRequestPermissions = requestPermissions,
-                    initialItemUri = pendingMediaUri,
-                    onInitialItemConsumed = { pendingMediaUri = null },
-                    sortOrder = settings.mediaSort,
-                    onSortChange = { order -> vm.updateSettings { it.copy(mediaSort = order) } },
-                )
-                else -> SettingsScreen(
-                    vm = vm,
-                    settings = settings,
-                    adaptive = adaptive,
-                    onShowShortcuts = { showShortcuts = true },
-                )
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    val forward = targetState > initialState
+                    val enter = slideInHorizontally(
+                        animationSpec = tween(MotionMedium, easing = EmphasizedDecelerate),
+                    ) { width -> (width / 10) * if (forward) 1 else -1 } +
+                        fadeIn(tween(MotionMedium, easing = EmphasizedDecelerate))
+                    val exit = slideOutHorizontally(
+                        animationSpec = tween(MotionShort, easing = EmphasizedAccelerate),
+                    ) { width -> (-width / 10) * if (forward) 1 else -1 } +
+                        fadeOut(tween(MotionShort, easing = EmphasizedAccelerate))
+                    enter togetherWith exit
+                },
+                label = "page",
+            ) { page ->
+                when (page) {
+                    0 -> StatusScreen(
+                        vm = vm,
+                        adaptive = adaptive,
+                        onRequestPermissions = requestPermissions,
+                        onOpenMedia = { item ->
+                            pendingMediaUri = item?.uri
+                            tab = 1
+                        },
+                        onOpenSettings = { tab = 2 },
+                        frame = settings.frame,
+                    )
+                    1 -> MediaScreen(
+                        vm = vm,
+                        adaptive = adaptive,
+                        onRequestPermissions = requestPermissions,
+                        initialItemUri = pendingMediaUri,
+                        onInitialItemConsumed = { pendingMediaUri = null },
+                        sortOrder = settings.mediaSort,
+                        onSortChange = { order -> vm.updateSettings { it.copy(mediaSort = order) } },
+                    )
+                    else -> SettingsScreen(
+                        vm = vm,
+                        settings = settings,
+                        adaptive = adaptive,
+                        onShowShortcuts = { showShortcuts = true },
+                    )
+                }
             }
 
             if (adaptive.mode == LayoutMode.COMPACT) {
@@ -243,9 +276,7 @@ fun GlassWidgetsApp(
         }
     }
 
-    if (showShortcuts) {
-        ShortcutsDialog(onDismiss = { showShortcuts = false })
-    }
+    ShortcutsDialog(visible = showShortcuts, onDismiss = { showShortcuts = false })
 }
 
 /**
@@ -317,6 +348,24 @@ private fun NavButton(
     unselectedTint: Color,
 ) {
     val colors = MaterialTheme.colorScheme
+    val container by animateColorAsState(
+        targetValue = if (selected) colors.secondaryContainer else Color.Transparent,
+        animationSpec = tween(MotionMedium, easing = EmphasizedDecelerate),
+        label = "navContainer",
+    )
+    val tint by animateColorAsState(
+        targetValue = if (selected) colors.onSecondaryContainer else unselectedTint,
+        animationSpec = tween(MotionMedium, easing = EmphasizedDecelerate),
+        label = "navTint",
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.86f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "navScale",
+    )
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { Text(label) } },
@@ -335,13 +384,14 @@ private fun NavButton(
                 Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(if (selected) colors.secondaryContainer else Color.Transparent),
+                    .background(container),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     icon,
                     contentDescription = null,
-                    tint = if (selected) colors.onSecondaryContainer else unselectedTint,
+                    tint = tint,
+                    modifier = Modifier.scale(iconScale),
                 )
             }
         }

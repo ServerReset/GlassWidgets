@@ -5,8 +5,10 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.speech.SpeechRecognizer
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -59,7 +61,6 @@ import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -126,6 +127,8 @@ import com.lordreset.glasswidgets.data.isStale
 import com.lordreset.glasswidgets.data.statusLine
 import com.lordreset.glasswidgets.data.statusSpeech
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
+import com.lordreset.glasswidgets.ui.components.AnimatedAlertDialog
+import com.lordreset.glasswidgets.ui.components.EmphasizedDecelerate
 import com.lordreset.glasswidgets.ui.components.LayoutMode
 import com.lordreset.glasswidgets.ui.components.PillTone
 import com.lordreset.glasswidgets.ui.components.SettingsGroup
@@ -227,18 +230,15 @@ fun StatusScreen(
         }
     }
 
-    if (showDiagnostics) {
-        DiagnosticsDialog(
-            status = status,
-            projectedServiceAvailable = vm.projectedServiceAvailable,
-            companion = vm.companionPackage(),
-            onDismiss = { showDiagnostics = false },
-            onRefresh = { vm.refresh(scope) },
-        )
-    }
-    if (showAbout) {
-        AboutDialog(status = status, onDismiss = { showAbout = false })
-    }
+    DiagnosticsDialog(
+        visible = showDiagnostics,
+        status = status,
+        projectedServiceAvailable = vm.projectedServiceAvailable,
+        companion = vm.companionPackage(),
+        onDismiss = { showDiagnostics = false },
+        onRefresh = { vm.refresh(scope) },
+    )
+    AboutDialog(visible = showAbout, status = status, onDismiss = { showAbout = false })
 }
 
 /** The companion-style header: big title, real glasses photo, name and battery. */
@@ -305,8 +305,13 @@ private fun GlassesHeader(status: GlassesStatus?, refreshing: Boolean, onRefresh
                 },
             )
         }
+        val batteryProgress by animateFloatAsState(
+            targetValue = (status?.batteryLevel ?: 0) / 100f,
+            animationSpec = tween(600, easing = EmphasizedDecelerate),
+            label = "battery",
+        )
         LinearWavyProgressIndicator(
-            progress = { (status?.batteryLevel ?: 0) / 100f },
+            progress = { batteryProgress },
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(12.dp),
             color = MaterialTheme.colorScheme.primary,
             trackColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -342,6 +347,7 @@ private fun ImportsCard(
     val glasses = status?.glassesMedia.orEmpty()
     val strip = glasses.ifEmpty { status?.recentMedia.orEmpty() }
     Card(
+        modifier = Modifier.animateContentSize(),
         shape = TileShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
@@ -381,7 +387,7 @@ private fun ImportsCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(strip, key = { it.uri }) { item ->
-                        MediaTile(item = item, modifier = Modifier.size(96.dp), onClick = { onOpenMedia(item) })
+                        MediaTile(item = item, modifier = Modifier.size(96.dp).animateItem(), onClick = { onOpenMedia(item) })
                     }
                 }
             }
@@ -417,6 +423,7 @@ private fun VoiceCard(status: GlassesStatus?) {
         }
     }
     Card(
+        modifier = Modifier.animateContentSize(),
         shape = TileShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
@@ -500,6 +507,7 @@ private fun VoiceCard(status: GlassesStatus?) {
 
 @Composable
 private fun DiagnosticsDialog(
+    visible: Boolean,
     status: GlassesStatus?,
     projectedServiceAvailable: Boolean,
     companion: String? = null,
@@ -508,7 +516,8 @@ private fun DiagnosticsDialog(
 ) {
     val context = LocalContext.current
     val updatedLabel = timeLabel(status?.updatedAtEpochMs)
-    AlertDialog(
+    AnimatedAlertDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
         dismissButton = {
@@ -560,8 +569,9 @@ private fun DiagnosticsDialog(
 }
 
 @Composable
-private fun AboutDialog(status: GlassesStatus?, onDismiss: () -> Unit) {
-    AlertDialog(
+private fun AboutDialog(visible: Boolean, status: GlassesStatus?, onDismiss: () -> Unit) {
+    AnimatedAlertDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
         title = { Text("About glasses") },
