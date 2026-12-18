@@ -24,9 +24,12 @@ import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -46,13 +49,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.lordreset.glasswidgets.R
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import com.lordreset.glasswidgets.BuildConfig
 import com.lordreset.glasswidgets.GlassWidgetsViewModel
 import com.lordreset.glasswidgets.data.AppSettings
+import com.lordreset.glasswidgets.data.AppUpdateState
 import com.lordreset.glasswidgets.data.FontChoice
 import com.lordreset.glasswidgets.data.dateGroupLabel
 import com.lordreset.glasswidgets.data.FrameChoice
 import com.lordreset.glasswidgets.data.ThemeMode
+import com.lordreset.glasswidgets.data.updateStatusLabel
 import com.lordreset.glasswidgets.audio.GlassesSpeaker
 import com.lordreset.glasswidgets.notifications.NotificationHistory
 import com.lordreset.glasswidgets.notifications.NotificationSpeechSettings
@@ -276,6 +282,65 @@ fun SettingsScreen(
                         }
                     },
                 )
+            }
+
+            SettingsSectionTitle("Updates")
+            SettingsGroup {
+                SettingsRow(
+                    icon = Icons.Outlined.Update,
+                    label = "App updates",
+                    showDivider = false,
+                    onClick = { vm.checkForUpdates(force = true) },
+                    trailing = {
+                        Text(
+                            updateStatusLabel(vm.updateState),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+                when (val state = vm.updateState) {
+                    is AppUpdateState.Available -> Column(
+                        Modifier.padding(horizontal = 20.dp).padding(bottom = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(state.release.name, style = MaterialTheme.typography.titleSmall)
+                        if (state.release.body.isNotBlank()) {
+                            Text(
+                                state.release.body,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { vm.downloadAndInstallUpdate() }) { Text("Download & install") }
+                            TextButton(onClick = { vm.snoozeUpdate() }) { Text("Later") }
+                        }
+                    }
+                    is AppUpdateState.Downloading -> Column(
+                        Modifier.padding(horizontal = 20.dp).padding(bottom = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        LinearProgressIndicator(
+                            progress = { state.percent / 100f },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            "Downloading… ${state.percent}%",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    is AppUpdateState.Failed -> Text(
+                        state.message,
+                        Modifier.padding(horizontal = 20.dp).padding(bottom = 14.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    else -> Unit
+                }
             }
 
             SettingsSectionTitle("About")

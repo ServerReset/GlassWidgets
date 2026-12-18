@@ -1,9 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
 
 val releaseStoreFile = providers.environmentVariable("GLASSWIDGETS_STORE_FILE").orNull
+
+// version.properties is the single source of version truth (CI reads it too);
+// env vars still override it for one-off local builds.
+val versionProps = Properties().apply {
+    val file = rootProject.file("version.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
 
 android {
     namespace = "com.lordreset.glasswidgets"
@@ -15,8 +24,10 @@ android {
         applicationId = "com.lordreset.glasswidgets"
         minSdk = 26
         targetSdk = 37
-        versionCode = providers.environmentVariable("GLASSWIDGETS_VERSION_CODE").orNull?.toIntOrNull() ?: 90
-        versionName = providers.environmentVariable("GLASSWIDGETS_VERSION_NAME").orNull ?: "1.1.88"
+        versionCode = providers.environmentVariable("GLASSWIDGETS_VERSION_CODE").orNull?.toIntOrNull()
+            ?: versionProps.getProperty("versionCode")?.toIntOrNull() ?: 1
+        versionName = providers.environmentVariable("GLASSWIDGETS_VERSION_NAME").orNull
+            ?: versionProps.getProperty("versionName") ?: "1.0.0"
     }
 
     if (releaseStoreFile != null) {

@@ -12,8 +12,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LifecycleOwner
 import com.lordreset.glasswidgets.data.AppSettings
+import com.lordreset.glasswidgets.data.AppUpdateState
 import com.lordreset.glasswidgets.data.COMPANION_PACKAGES
 import com.lordreset.glasswidgets.data.GlassesStatus
+import com.lordreset.glasswidgets.data.UpdateChecker
 import com.lordreset.glasswidgets.data.installedCompanion
 import com.lordreset.glasswidgets.data.ProjectedGlassesRepository
 import com.lordreset.glasswidgets.data.SettingsStore
@@ -38,6 +40,8 @@ class GlassWidgetsViewModel(application: Application) : AndroidViewModel(applica
         private set
     var message by mutableStateOf<String?>(null)
         private set
+    var updateState by mutableStateOf<AppUpdateState>(AppUpdateState.Idle)
+        private set
 
     /** True when this phone carries Android XR's projected service (the glasses bridge). */
     val projectedServiceAvailable: Boolean get() = repository.isSupported()
@@ -57,6 +61,45 @@ class GlassWidgetsViewModel(application: Application) : AndroidViewModel(applica
                 )
             }
         }
+        checkForUpdates() // silent auto-check: debounced, and only surfaces a newer release
+    }
+
+    /** Checks GitHub Releases; [force] bypasses the 24h debounce (a manual tap). */
+    fun checkForUpdates(force: Boolean = false) {
+        if (updateState is AppUpdateState.Checking || updateState is AppUpdateState.Downloading) return
+        viewModelScope.launch {
+            updateState = AppUpdateState.Checking
+            updateState = when (val result = UpdateChecker.check(getApplication(), BuildConfig.VERSION_NAME, force)) {
+                is UpdateChecker.Result.Available -> AppUpdateState.Available(result.release)
+                UpdateChecker.Result.UpToDate -> AppUpdateState.UpToDate
+                UpdateChecker.Result.Skipped -> AppUpdateState.Idle
+                is UpdateChecker.Result.Failed -> AppUpdateState.Failed(result.message)
+            }
+        }
+    }
+
+    /** Downloads the available APK and hands it to the system installer. */
+    fun downloadAndInstallUpdate() {
+        val available = updateState as? AppUpdateState.Available ?: return
+        viewModelScope.launch {
+            updateState = AppUpdateState.Downloading(0)
+            runCatching {
+                UpdateChecker.downloadApk(getApplication(), available.release.apkUrl) { percent ->
+                    updateState = AppUpdateState.Downloading(percent)
+                }
+            }.onSuccess { file ->
+                updateState = AppUpdateState.Available(available.release)
+                UpdateChecker.installApk(getApplication(), file)
+            }.onFailure { error ->
+                updateState = AppUpdateState.Failed(error.message ?: "Download failed")
+            }
+        }
+    }
+
+    /** "Later": snoozes update offers for a week. */
+    fun snoozeUpdate() {
+        UpdateChecker.snooze(getApplication(), 7L * 24 * 60 * 60 * 1000)
+        updateState = AppUpdateState.Idle
     }
 
     fun refresh(scope: CoroutineScope) {
