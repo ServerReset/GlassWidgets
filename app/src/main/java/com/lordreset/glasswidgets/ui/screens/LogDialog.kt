@@ -111,6 +111,7 @@ fun LogDialog(visible: Boolean, onDismiss: () -> Unit) {
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 11.sp,
                                 lineHeight = 14.sp,
+                                modifier = Modifier.animateItem(),
                                 color = when (entry.level) {
                                     LogLevel.ERROR -> MaterialTheme.colorScheme.error
                                     LogLevel.WARN -> MaterialTheme.colorScheme.tertiary
