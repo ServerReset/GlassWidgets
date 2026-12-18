@@ -12,7 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LifecycleOwner
 import com.lordreset.glasswidgets.data.AppSettings
+import com.lordreset.glasswidgets.data.COMPANION_PACKAGES
 import com.lordreset.glasswidgets.data.GlassesStatus
+import com.lordreset.glasswidgets.data.installedCompanion
 import com.lordreset.glasswidgets.data.ProjectedGlassesRepository
 import com.lordreset.glasswidgets.data.SettingsStore
 import com.lordreset.glasswidgets.camera.GlassesCamera
@@ -77,6 +79,14 @@ class GlassWidgetsViewModel(application: Application) : AndroidViewModel(applica
         return manager.requestPinAppWidget(ComponentName(app, GlassesStatusWidget::class.java), null, null)
     }
 
+    fun companionPackage(): String? {
+        val pm = getApplication<Application>().packageManager
+        val installed = COMPANION_PACKAGES.filter { pkg ->
+            runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
+        }.toSet()
+        return installedCompanion(installed)
+    }
+
     /**
      * Opens the real glasses companion app, where the eyewear settings live.
      * Google's companion ships on Pixel, Samsung's "Glasses" app on Galaxy.
@@ -135,11 +145,4 @@ class GlassWidgetsViewModel(application: Application) : AndroidViewModel(applica
         message = null
     }
 
-    private companion object {
-        /** Google's companion on Pixel, Samsung's "Glasses" app on Galaxy. */
-        val COMPANION_PACKAGES = listOf(
-            "com.google.android.glasses.companion",
-            "com.samsung.wearable.armanager",
-        )
-    }
 }

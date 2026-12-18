@@ -116,6 +116,7 @@ import com.lordreset.glasswidgets.data.GlassesStatusCache
 import com.lordreset.glasswidgets.data.MediaItem
 import com.lordreset.glasswidgets.data.MediaRepository
 import com.lordreset.glasswidgets.data.availabilityLabel
+import com.lordreset.glasswidgets.data.companionLabel
 import com.lordreset.glasswidgets.data.batteryLabel
 import com.lordreset.glasswidgets.data.capabilityLabel
 import com.lordreset.glasswidgets.data.formatDuration
@@ -229,6 +230,7 @@ fun StatusScreen(
         DiagnosticsDialog(
             status = status,
             projectedServiceAvailable = vm.projectedServiceAvailable,
+            companion = vm.companionPackage(),
             onDismiss = { showDiagnostics = false },
             onRefresh = { vm.refresh(scope) },
         )
@@ -481,6 +483,7 @@ private fun VoiceCard(status: GlassesStatus?) {
 private fun DiagnosticsDialog(
     status: GlassesStatus?,
     projectedServiceAvailable: Boolean,
+    companion: String? = null,
     onDismiss: () -> Unit,
     onRefresh: () -> Unit,
 ) {
@@ -530,6 +533,7 @@ private fun DiagnosticsDialog(
                 DiagnosticLine("Audio", status?.audioDeviceNames?.joinToString(", ")?.ifBlank { null } ?: "None reported")
                 DiagnosticLine("Capabilities", capabilityLabel(status?.capabilityNames.orEmpty()).ifBlank { "None reported" })
                 DiagnosticLine("Projected service", if (projectedServiceAvailable) "Available" else "Not on this phone")
+                DiagnosticLine("Companion", companionLabel(companion))
                 DiagnosticLine("Updated", timeLabel(status?.updatedAtEpochMs))
             }
         },

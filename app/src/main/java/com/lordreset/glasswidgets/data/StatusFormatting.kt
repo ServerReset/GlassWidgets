@@ -64,3 +64,21 @@ fun relativeAgo(epochMs: Long, nowEpochMs: Long = System.currentTimeMillis()): S
     }
 }
 
+/** Google's companion ships on Pixel, Samsung's "Glasses" app on Galaxy. */
+val COMPANION_PACKAGES = listOf(
+    "com.google.android.glasses.companion",
+    "com.samsung.wearable.armanager",
+)
+
+/** The first installed companion package, or null. Pure so it can be unit tested. */
+fun installedCompanion(packages: Set<String>): String? =
+    COMPANION_PACKAGES.firstOrNull { it in packages }
+
+/** A short label for the diagnostics report. */
+fun companionLabel(packageName: String?): String = when (packageName) {
+    null -> "None found"
+    "com.google.android.glasses.companion" -> "Google (com.google.android.glasses.companion)"
+    "com.samsung.wearable.armanager" -> "Samsung (com.samsung.wearable.armanager)"
+    else -> packageName
+}
+

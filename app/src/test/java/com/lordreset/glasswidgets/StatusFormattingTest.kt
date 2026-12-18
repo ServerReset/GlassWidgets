@@ -4,12 +4,15 @@ import com.lordreset.glasswidgets.data.GlassesAvailability
 import com.lordreset.glasswidgets.data.availabilityLabel
 import com.lordreset.glasswidgets.data.batteryLabel
 import com.lordreset.glasswidgets.data.capabilityLabel
+import com.lordreset.glasswidgets.data.companionLabel
+import com.lordreset.glasswidgets.data.installedCompanion
 import com.lordreset.glasswidgets.data.isStale
 import com.lordreset.glasswidgets.data.relativeAgo
 import com.lordreset.glasswidgets.data.paddedSlots
 import com.lordreset.glasswidgets.data.statusLine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -66,5 +69,18 @@ class StatusFormattingTest {
         assertEquals("2 h ago", relativeAgo(now - 2 * 3_600_000, now))
         assertEquals("3 d ago", relativeAgo(now - 3 * 86_400_000, now))
         assertEquals("just now", relativeAgo(0, now))
+    }
+
+    @Test
+    fun `companion detection and labels`() {
+        assertEquals(
+            "com.google.android.glasses.companion",
+            installedCompanion(setOf("com.google.android.glasses.companion", "com.samsung.wearable.armanager")),
+        )
+        assertEquals("com.samsung.wearable.armanager", installedCompanion(setOf("com.samsung.wearable.armanager")))
+        assertNull(installedCompanion(emptySet()))
+        assertEquals("None found", companionLabel(null))
+        assertEquals("Google (com.google.android.glasses.companion)", companionLabel("com.google.android.glasses.companion"))
+        assertEquals("Samsung (com.samsung.wearable.armanager)", companionLabel("com.samsung.wearable.armanager"))
     }
 }
