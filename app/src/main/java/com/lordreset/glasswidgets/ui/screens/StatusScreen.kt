@@ -8,6 +8,7 @@ import android.speech.SpeechRecognizer
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -86,6 +87,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -130,6 +132,7 @@ import com.lordreset.glasswidgets.data.statusSpeech
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
 import com.lordreset.glasswidgets.ui.components.AnimatedAlertDialog
 import com.lordreset.glasswidgets.ui.components.EmphasizedDecelerate
+import com.lordreset.glasswidgets.ui.components.MotionMedium
 import com.lordreset.glasswidgets.util.AppLog
 import com.lordreset.glasswidgets.ui.components.LayoutMode
 import com.lordreset.glasswidgets.ui.components.PillTone
@@ -139,6 +142,7 @@ import com.lordreset.glasswidgets.ui.components.StatusPill
 import com.lordreset.glasswidgets.ui.theme.ChipShape
 import com.lordreset.glasswidgets.ui.theme.TileShape
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
@@ -180,19 +184,23 @@ fun StatusScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            GlassesHeader(
-                status = status,
-                refreshing = vm.refreshing,
-                onRefresh = { vm.refresh(scope) },
-                frame = frame,
-            )
-            ImportsCard(
-                status = status,
-                permission = hasMediaPermission(context),
-                onRequestPermissions = onRequestPermissions,
-                onOpenMedia = onOpenMedia,
-            )
-            VoiceCard(status = status)
+            Entrance(0) {
+                GlassesHeader(
+                    status = status,
+                    refreshing = vm.refreshing,
+                    onRefresh = { vm.refresh(scope) },
+                    frame = frame,
+                )
+            }
+            Entrance(1) {
+                ImportsCard(
+                    status = status,
+                    permission = hasMediaPermission(context),
+                    onRequestPermissions = onRequestPermissions,
+                    onOpenMedia = onOpenMedia,
+                )
+            }
+            Entrance(2) { VoiceCard(status = status) }
             SettingsGroup {
                 SettingsRow(Icons.Outlined.PhotoCamera, "Camera", onClick = { vm.captureFromGlasses(scope, lifecycleOwner) })
                 SettingsRow(Icons.Outlined.AutoAwesome, "AI assistants", showDivider = false, onClick = {
@@ -247,6 +255,30 @@ fun StatusScreen(
     )
     AboutDialog(visible = showAbout, status = status, onDismiss = { showAbout = false })
     LogDialog(visible = showLog, onDismiss = { showLog = false })
+}
+
+/** Fades and lifts its content in, staggered by [index] - the page's first paint. */
+@Composable
+private fun Entrance(index: Int, content: @Composable () -> Unit) {
+    var shown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(index * 45L)
+        shown = true
+    }
+    val alpha by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = tween(MotionMedium, easing = EmphasizedDecelerate),
+        label = "entranceAlpha",
+    )
+    val lift by animateDpAsState(
+        targetValue = if (shown) 0.dp else 16.dp,
+        animationSpec = tween(MotionMedium, easing = EmphasizedDecelerate),
+        label = "entranceLift",
+    )
+    Box(Modifier.graphicsLayer {
+        this.alpha = alpha
+        translationY = lift.toPx()
+    }) { content() }
 }
 
 /** The companion-style header: big title, real glasses photo, name and battery. */
