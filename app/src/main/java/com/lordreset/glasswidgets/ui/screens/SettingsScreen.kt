@@ -28,6 +28,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Keyboard
@@ -55,11 +56,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import com.lordreset.glasswidgets.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
@@ -234,7 +239,13 @@ fun SettingsScreen(
                         Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.padding(end = 18.dp))
                         Text("Eyewear shown", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     }
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val stripState = rememberLazyListState(
+                        initialFirstVisibleItemIndex = FRAME_OPTIONS
+                            .indexOfFirst { it.id == settings.frame }
+                            .coerceAtLeast(0),
+                    )
+                    val haptics = LocalHapticFeedback.current
+                    LazyRow(state = stripState, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(FRAME_OPTIONS, key = { it.id }) { option ->
                             val selected = settings.frame == option.id
                             val container by animateColorAsState(
@@ -262,7 +273,11 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .size(width = 104.dp, height = 64.dp)
                                     .clip(MaterialTheme.shapes.large)
-                                    .clickable { vm.updateSettings { it.copy(frame = option.id) } },
+                                    .semantics { this.selected = selected }
+                                    .clickable {
+                                        haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                                        vm.updateSettings { it.copy(frame = option.id) }
+                                    },
                             ) {
                                 Box(Modifier.padding(8.dp), contentAlignment = Alignment.Center) {
                                     Image(
