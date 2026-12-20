@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.core.net.toUri
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -78,6 +79,9 @@ import com.lordreset.glasswidgets.notifications.NotificationSpeechSettings
 import com.lordreset.glasswidgets.ui.components.AdaptiveState
 import com.lordreset.glasswidgets.ui.components.AnimatedAlertDialog
 import com.lordreset.glasswidgets.ui.components.LayoutMode
+import com.lordreset.glasswidgets.ui.components.EmphasizedAccelerate
+import com.lordreset.glasswidgets.ui.components.EmphasizedDecelerate
+import com.lordreset.glasswidgets.ui.components.MotionMedium
 import com.lordreset.glasswidgets.ui.components.MotionShort
 import com.lordreset.glasswidgets.ui.components.SettingsGroup
 import com.lordreset.glasswidgets.ui.components.SettingsRow
@@ -233,18 +237,28 @@ fun SettingsScreen(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(FRAME_OPTIONS, key = { it.id }) { option ->
                             val selected = settings.frame == option.id
-                            Surface(
-                                shape = MaterialTheme.shapes.large,
-                                color = if (selected) {
+                            val container by animateColorAsState(
+                                targetValue = if (selected) {
                                     MaterialTheme.colorScheme.secondaryContainer
                                 } else {
                                     MaterialTheme.colorScheme.surfaceContainerHighest
                                 },
-                                border = if (selected) {
-                                    BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                                animationSpec = tween(MotionMedium, easing = EmphasizedDecelerate),
+                                label = "frameTileContainer",
+                            )
+                            val border by animateColorAsState(
+                                targetValue = if (selected) {
+                                    MaterialTheme.colorScheme.primary
                                 } else {
-                                    null
+                                    MaterialTheme.colorScheme.outlineVariant
                                 },
+                                animationSpec = tween(MotionMedium, easing = EmphasizedDecelerate),
+                                label = "frameTileBorder",
+                            )
+                            Surface(
+                                shape = MaterialTheme.shapes.large,
+                                color = container,
+                                border = BorderStroke(2.dp, border),
                                 modifier = Modifier
                                     .size(width = 104.dp, height = 64.dp)
                                     .clip(MaterialTheme.shapes.large)
@@ -260,12 +274,21 @@ fun SettingsScreen(
                             }
                         }
                     }
-                    Image(
-                        painterResource(frameOption(settings.frame).drawable),
-                        contentDescription = "Selected eyewear",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().height(64.dp),
-                    )
+                    AnimatedContent(
+                        targetState = frameOption(settings.frame),
+                        transitionSpec = {
+                            fadeIn(tween(MotionMedium, easing = EmphasizedDecelerate))
+                                .togetherWith(fadeOut(tween(MotionShort, easing = EmphasizedAccelerate)))
+                        },
+                        label = "framePreview",
+                    ) { option ->
+                        Image(
+                            painterResource(option.drawable),
+                            contentDescription = "Selected eyewear",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxWidth().height(64.dp),
+                        )
+                    }
                     Text(
                         "The renders come from Google's own glasses app, so the picture matches the real eyewear.",
                         style = MaterialTheme.typography.bodySmall,
