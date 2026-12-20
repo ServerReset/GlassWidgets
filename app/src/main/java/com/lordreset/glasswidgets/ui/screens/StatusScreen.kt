@@ -110,7 +110,8 @@ import com.lordreset.glasswidgets.GlassWidgetsViewModel
 import com.lordreset.glasswidgets.R
 import com.lordreset.glasswidgets.audio.GlassesSpeech
 import com.lordreset.glasswidgets.audio.GlassesSpeaker
-import com.lordreset.glasswidgets.data.FrameChoice
+import com.lordreset.glasswidgets.data.FRAME_OPTIONS
+import com.lordreset.glasswidgets.data.FrameOption
 import com.lordreset.glasswidgets.data.GlassesAvailability
 import com.lordreset.glasswidgets.data.diagnosticsLines
 import com.lordreset.glasswidgets.data.GlassesStatus
@@ -154,7 +155,7 @@ fun StatusScreen(
     onRequestPermissions: () -> Unit,
     onOpenMedia: (MediaItem?) -> Unit,
     onOpenSettings: () -> Unit,
-    frame: FrameChoice = FrameChoice.GENTLE_MONSTER,
+    frame: FrameOption = FRAME_OPTIONS.first(),
 ) {
     val status = vm.status
     val context = LocalContext.current
@@ -250,7 +251,7 @@ fun StatusScreen(
 
 /** The companion-style header: big title, real glasses photo, name and battery. */
 @Composable
-private fun GlassesHeader(status: GlassesStatus?, refreshing: Boolean, onRefresh: () -> Unit, frame: FrameChoice) {
+private fun GlassesHeader(status: GlassesStatus?, refreshing: Boolean, onRefresh: () -> Unit, frame: FrameOption) {
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -269,13 +270,7 @@ private fun GlassesHeader(status: GlassesStatus?, refreshing: Boolean, onRefresh
             }
         }
         Image(
-            painterResource(
-                when (frame) {
-                    FrameChoice.GENTLE_MONSTER -> R.drawable.glasses_gm
-                    FrameChoice.WARBY_PARKER -> R.drawable.glasses_wp
-                    FrameChoice.GENERIC -> R.drawable.generic_glasses
-                },
-            ),
+            painterResource(frame.drawable),
             contentDescription = "Your glasses",
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxWidth().height(150.dp).padding(top = 10.dp),

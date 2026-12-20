@@ -12,7 +12,7 @@ import com.lordreset.glasswidgets.R
 import com.lordreset.glasswidgets.data.GlassesStatus
 import com.lordreset.glasswidgets.data.MediaRepository
 import com.lordreset.glasswidgets.data.ProjectedGlassesRepository
-import com.lordreset.glasswidgets.data.FrameChoice
+import com.lordreset.glasswidgets.data.frameOption
 import com.lordreset.glasswidgets.data.GlassesStatusCache
 import com.lordreset.glasswidgets.data.SettingsStore
 import com.lordreset.glasswidgets.data.batteryLabel
@@ -44,14 +44,7 @@ object GlassesWidgetUpdater {
     fun buildViews(context: Context, status: GlassesStatus): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_glasses_status)
         val frame = SettingsStore(context).settings.value.frame
-        views.setImageViewResource(
-            R.id.widget_glasses,
-            when (frame) {
-                FrameChoice.GENTLE_MONSTER -> R.drawable.glasses_gm
-                FrameChoice.WARBY_PARKER -> R.drawable.glasses_wp
-                FrameChoice.GENERIC -> R.drawable.generic_glasses
-            },
-        )
+        views.setImageViewResource(R.id.widget_glasses, frameOption(frame).drawable)
         views.setTextViewText(R.id.widget_battery, batteryLabel(status.batteryLevel, status.charging))
         val lastSeen = GlassesStatusCache.lastSeenLabel(GlassesStatusCache.read(context))
         views.setTextViewText(

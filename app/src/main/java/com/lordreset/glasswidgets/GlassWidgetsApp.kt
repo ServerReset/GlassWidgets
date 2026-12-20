@@ -73,6 +73,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lordreset.glasswidgets.data.frameOption
 import com.lordreset.glasswidgets.ui.components.EmphasizedAccelerate
 import com.lordreset.glasswidgets.ui.components.EmphasizedDecelerate
 import com.lordreset.glasswidgets.ui.components.LayoutMode
@@ -244,7 +245,7 @@ fun GlassWidgetsApp(
                             tab = 1
                         },
                         onOpenSettings = { tab = 2 },
-                        frame = settings.frame,
+                        frame = frameOption(settings.frame),
                     )
                     1 -> MediaScreen(
                         vm = vm,

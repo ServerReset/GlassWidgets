@@ -9,14 +9,12 @@ import androidx.core.content.edit
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 enum class FontChoice { SYSTEM, ATKINSON }
 
-/** Which real eyewear render to show (matching the user's frame). */
-enum class FrameChoice { GENTLE_MONSTER, WARBY_PARKER, GENERIC }
-
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     val font: FontChoice = FontChoice.SYSTEM,
-    val frame: FrameChoice = FrameChoice.GENTLE_MONSTER,
+    /** [FrameOption.id] of the eyewear render to show. */
+    val frame: String = FRAME_OPTIONS.first().id,
     val mediaSort: MediaSort = MediaSort.NEWEST,
 )
 
@@ -33,7 +31,7 @@ class SettingsStore(context: Context) {
             putString(KEY_THEME, next.themeMode.name)
             putBoolean(KEY_DYNAMIC, next.dynamicColor)
             putString(KEY_FONT, next.font.name)
-            putString(KEY_FRAME, next.frame.name)
+            putString(KEY_FRAME, next.frame)
             putString(KEY_SORT, next.mediaSort.name)
         }
     }
@@ -42,7 +40,7 @@ class SettingsStore(context: Context) {
         themeMode = prefs.getString(KEY_THEME, null)?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
         dynamicColor = prefs.getBoolean(KEY_DYNAMIC, true),
         font = prefs.getString(KEY_FONT, null)?.let { runCatching { FontChoice.valueOf(it) }.getOrNull() } ?: FontChoice.SYSTEM,
-        frame = prefs.getString(KEY_FRAME, null)?.let { runCatching { FrameChoice.valueOf(it) }.getOrNull() } ?: FrameChoice.GENTLE_MONSTER,
+        frame = frameOption(prefs.getString(KEY_FRAME, null)).id,
         mediaSort = prefs.getString(KEY_SORT, null)?.let { runCatching { MediaSort.valueOf(it) }.getOrNull() } ?: MediaSort.NEWEST,
     )
 

@@ -12,7 +12,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,8 +23,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Notifications
@@ -36,14 +38,13 @@ import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,8 +67,9 @@ import com.lordreset.glasswidgets.GlassWidgetsViewModel
 import com.lordreset.glasswidgets.data.AppSettings
 import com.lordreset.glasswidgets.data.AppUpdateState
 import com.lordreset.glasswidgets.data.FontChoice
+import com.lordreset.glasswidgets.data.FRAME_OPTIONS
 import com.lordreset.glasswidgets.data.dateGroupLabel
-import com.lordreset.glasswidgets.data.FrameChoice
+import com.lordreset.glasswidgets.data.frameOption
 import com.lordreset.glasswidgets.data.ThemeMode
 import com.lordreset.glasswidgets.data.updateStatusLabel
 import com.lordreset.glasswidgets.audio.GlassesSpeaker
@@ -228,45 +230,41 @@ fun SettingsScreen(
                         Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.padding(end = 18.dp))
                         Text("Eyewear shown", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     }
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        val options = listOf(
-                            FrameChoice.GENTLE_MONSTER to "Gentle Monster",
-                            FrameChoice.WARBY_PARKER to "Warby Parker",
-                            FrameChoice.GENERIC to "Generic",
-                        )
-                        options.forEach { (choice, label) ->
-                            FilterChip(
-                                selected = settings.frame == choice,
-                                onClick = { vm.updateSettings { it.copy(frame = choice) } },
-                                label = { Text(label, maxLines = 1) },
-                                leadingIcon = if (settings.frame == choice) {
-                                    {
-                                        Icon(
-                                            Icons.Filled.Check,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(FilterChipDefaults.IconSize),
-                                        )
-                                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(FRAME_OPTIONS, key = { it.id }) { option ->
+                            val selected = settings.frame == option.id
+                            Surface(
+                                shape = MaterialTheme.shapes.large,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                },
+                                border = if (selected) {
+                                    BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
                                 } else {
                                     null
                                 },
-                            )
+                                modifier = Modifier
+                                    .size(width = 104.dp, height = 64.dp)
+                                    .clip(MaterialTheme.shapes.large)
+                                    .clickable { vm.updateSettings { it.copy(frame = option.id) } },
+                            ) {
+                                Box(Modifier.padding(8.dp), contentAlignment = Alignment.Center) {
+                                    Image(
+                                        painterResource(option.drawable),
+                                        contentDescription = option.label,
+                                        contentScale = ContentScale.Fit,
+                                    )
+                                }
+                            }
                         }
                     }
                     Image(
-                        painterResource(
-                            when (settings.frame) {
-                                FrameChoice.GENTLE_MONSTER -> R.drawable.glasses_gm
-                                FrameChoice.WARBY_PARKER -> R.drawable.glasses_wp
-                                FrameChoice.GENERIC -> R.drawable.generic_glasses
-                            },
-                        ),
+                        painterResource(frameOption(settings.frame).drawable),
                         contentDescription = "Selected eyewear",
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        modifier = Modifier.fillMaxWidth().height(64.dp),
                     )
                     Text(
                         "The renders come from Google's own glasses app, so the picture matches the real eyewear.",
